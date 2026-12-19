@@ -1,0 +1,2705 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Samudra Malaikat — Game Edukasi Islami</title>
+  <style>
+    :root {
+      --gold: #f6c963;
+      --gold-bright: #ffe59e;
+      --gold-deep: #d4921d;
+      --ocean-top: #14bed8;
+      --ocean-mid: #085f8a;
+      --ocean-deep: #031e33;
+      --glass: rgba(4, 34, 56, 0.80);
+      --glass-border: rgba(246, 201, 99, 0.52);
+      --text-main: #f3fbff;
+      --text-sub: #c6efff;
+      --mint: #34d399;
+      --coral: #fb7185;
+      --font-ui: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-ar: 'Amiri', 'Traditional Arabic', 'Scheherazade New', 'Times New Roman', serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--ocean-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      touch-action: manipulation;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+      cursor: pointer;
+    }
+
+    .hidden { display: none !important; }
+    .arabic { font-family: var(--font-ar); direction: rtl; unicode-bidi: isolate; }
+
+    .glass-panel {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid var(--glass-border);
+      box-shadow: 0 14px 36px rgba(0, 14, 28, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #ffe8a3 0%, #f5be41 55%, #d6921d 100%);
+      color: #163042;
+      font-weight: 800;
+      box-shadow: 0 6px 18px rgba(214, 146, 29, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.72);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-gold:hover { filter: brightness(1.06); transform: translateY(-2px); }
+    .btn-gold:active { transform: translateY(1px) scale(0.98); }
+
+    .btn-sea {
+      background: linear-gradient(135deg, rgba(20, 144, 182, 0.90) 0%, rgba(10, 76, 116, 0.95) 100%);
+      color: #ebfbff;
+      font-weight: 700;
+      border: 1.5px solid rgba(145, 226, 255, 0.48);
+      box-shadow: 0 6px 18px rgba(4, 28, 48, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .btn-sea:hover { background: linear-gradient(135deg, rgba(28, 166, 206, 0.96) 0%, rgba(14, 96, 142, 0.96) 100%); transform: translateY(-2px); }
+    .btn-sea:active { transform: translateY(1px) scale(0.98); }
+
+    .btn-icon {
+      background: rgba(6, 44, 70, 0.84);
+      border: 1.5px solid rgba(246, 201, 99, 0.50);
+      color: var(--gold-bright);
+      backdrop-filter: blur(8px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+    .btn-icon:hover { background: rgba(14, 74, 112, 0.94); transform: scale(1.05); }
+    .btn-icon:active { transform: scale(0.95); }
+    .btn-icon.is-off {
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.42);
+      background: rgba(15, 23, 42, 0.72);
+    }
+
+    /* Equalizer 3 batang di tombol musik */
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 14px;
+      width: 14px;
+    }
+    .eq-bar {
+      width: 3px;
+      border-radius: 2px;
+      background: #ffe59e;
+      height: 4px;
+      transition: height 0.08s ease;
+    }
+    .is-off .eq-bar { background: #64748b; height: 3px !important; }
+
+    @keyframes speakPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.85); transform: scale(1); }
+      50% { box-shadow: 0 0 0 11px rgba(250, 204, 21, 0); transform: scale(1.07); }
+    }
+    .speaking-pulse {
+      animation: speakPulse 0.95s ease-in-out infinite;
+      border-color: #facc15 !important;
+      background: rgba(250, 204, 21, 0.28) !important;
+      color: #fef08a !important;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop { animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float { animation: floatSlow 3.4s ease-in-out infinite; }
+
+    .overlay-center {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .overlay-dim {
+      background: rgba(2, 16, 28, 0.56);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    /* Kontrol global kanan atas */
+    #topRightControls {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ctrl-btn {
+      height: 40px;
+      min-width: 40px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    /* Beranda */
+    .menu-card {
+      width: 100%;
+      max-width: 520px;
+      border-radius: 28px;
+      padding: 24px 22px;
+      text-align: center;
+    }
+    .bismillah {
+      color: var(--gold-bright);
+      font-size: 1.55rem;
+      margin-bottom: 4px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    .menu-title {
+      font-size: clamp(1.9rem, 5.2vw, 2.6rem);
+      line-height: 1.12;
+      margin: 0 0 6px;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.08s ease;
+    }
+    .menu-title span { color: var(--gold); }
+    .menu-subtitle {
+      margin: 0 0 18px;
+      font-size: 0.96rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .menu-btn {
+      border-radius: 18px;
+      padding: 13px 14px;
+      font-size: 0.96rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      line-height: 1.2;
+    }
+    .menu-btn small { font-size: 0.72rem; opacity: 0.86; font-weight: 600; }
+    .menu-note {
+      margin: 14px 0 0;
+      font-size: 0.78rem;
+      color: rgba(215, 244, 255, 0.86);
+      line-height: 1.42;
+    }
+
+    /* HUD Permainan */
+    #gameHUD {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 25;
+      pointer-events: none;
+      padding: 10px 12px 0;
+    }
+    .hud-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hud-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-right: 220px;
+    }
+    .hud-pill {
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #e6f9ff;
+    }
+    .hud-pill strong { color: var(--gold-bright); }
+    .question-box {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      border-radius: 20px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .question-content { flex: 1; min-width: 0; text-align: left; }
+    .question-label {
+      font-size: 0.70rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+    .question-text {
+      margin: 0;
+      font-size: clamp(0.95rem, 2.3vw, 1.14rem);
+      font-weight: 700;
+      line-height: 1.35;
+      color: #ffffff;
+    }
+    .repeat-btn {
+      flex-shrink: 0;
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      font-size: 1.25rem;
+    }
+    .progress-track {
+      margin-top: 6px;
+      height: 6px;
+      width: 100%;
+      border-radius: 999px;
+      background: rgba(2, 20, 34, 0.62);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ffe08a, #f59e0b, #34d399);
+      transition: width 0.3s ease;
+    }
+
+    /* Panel Feedback Ringkas di Bawah Layar (agar ikan tetap terlihat!) */
+    #feedbackBar {
+      position: fixed;
+      inset: auto 0 14px 0;
+      z-index: 30;
+      display: flex;
+      justify-content: center;
+      padding: 0 12px;
+      pointer-events: none;
+    }
+    .feedback-card {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 660px;
+      border-radius: 22px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-width: 2px;
+    }
+    .feedback-icon { font-size: 2rem; flex-shrink: 0; line-height: 1; }
+    .feedback-info { flex: 1; min-width: 0; text-align: left; }
+    .feedback-head {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+    .feedback-title { margin: 0; font-size: 1.18rem; font-weight: 900; }
+    .feedback-arabic { font-size: 1.25rem; color: #fff; font-weight: 700; }
+    .feedback-body { margin: 0; font-size: 0.86rem; line-height: 1.38; color: #e8faff; }
+    .feedback-next-btn {
+      flex-shrink: 0;
+      border-radius: 999px;
+      padding: 11px 20px;
+      font-size: 0.92rem;
+      white-space: nowrap;
+    }
+
+    /* Modal Umum */
+    .modal-card {
+      width: 100%;
+      max-width: 900px;
+      max-height: 88vh;
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-card.narrow { max-width: 520px; }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(246, 201, 99, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-header h2 { margin: 0; font-size: 1.28rem; color: var(--gold); }
+    .modal-header p { margin: 2px 0 0; font-size: 0.82rem; color: var(--text-sub); }
+    .modal-body { padding: 14px 18px; overflow-y: auto; flex: 1; }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid rgba(246, 201, 99, 0.22);
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .modal-body::-webkit-scrollbar { width: 6px; }
+    .modal-body::-webkit-scrollbar-track { background: rgba(255,255,255,0.06); border-radius: 99px; }
+    .modal-body::-webkit-scrollbar-thumb { background: rgba(246,201,99,0.58); border-radius: 99px; }
+
+    /* Tab Ensiklopedia */
+    .tab-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #d6f3ff;
+      background: rgba(6, 44, 70, 0.72);
+      border: 1.5px solid rgba(145, 226, 255, 0.3);
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #ffe8a3, #f3bc42);
+      color: #163042;
+      border-color: transparent;
+    }
+    .ency-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 10px;
+    }
+    .ency-card {
+      background: rgba(3, 28, 46, 0.62);
+      border: 1px solid rgba(145, 226, 255, 0.24);
+      border-radius: 16px;
+      padding: 11px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ency-mini-canvas {
+      width: 74px;
+      height: 52px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: radial-gradient(circle at 50% 45%, rgba(20, 148, 184, 0.35), rgba(3, 26, 44, 0.65));
+      border: 1px solid rgba(246, 201, 99, 0.22);
+    }
+    .ency-info { flex: 1; min-width: 0; }
+    .ency-name-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .ency-name { margin: 0; font-size: 1rem; color: var(--gold-bright); font-weight: 800; }
+    .ency-arabic { font-size: 1.18rem; color: #e0f7ff; }
+    .ency-task { margin: 3px 0 0; font-size: 0.80rem; line-height: 1.36; color: #e0f5ff; }
+    .ency-listen-btn { flex-shrink: 0; border-radius: 999px; padding: 6px 11px; font-size: 0.76rem; font-weight: 800; }
+
+    /* Pengaturan Suara & Musik */
+    .setting-section-title {
+      font-size: 0.74rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin: 12px 0 6px;
+    }
+    .setting-section-title:first-child { margin-top: 0; }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(3, 28, 46, 0.56);
+      border: 1px solid rgba(145, 226, 255, 0.22);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .setting-block {
+      background: rgba(3, 28, 46, 0.56);
+      border: 1px solid rgba(145, 226, 255, 0.22);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .setting-title { font-weight: 800; font-size: 0.88rem; color: #fff; }
+    .setting-desc { font-size: 0.74rem; color: #bae6fd; margin-top: 2px; line-height: 1.3; }
+    .pill-toggle {
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      transition: background 0.15s ease;
+    }
+    .pill-toggle.on { background: #34d399; color: #062b22; }
+    .pill-toggle.off { background: #475569; color: #e2e8f0; }
+
+    select, input[type="range"] { width: 100%; }
+    .voice-select {
+      margin-top: 6px;
+      background: #0b2c44;
+      color: #fff;
+      border: 1px solid rgba(145, 226, 255, 0.36);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.83rem;
+    }
+    .rate-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+    .rate-badge {
+      background: rgba(246, 201, 99, 0.22);
+      border: 1px solid rgba(246, 201, 99, 0.5);
+      color: var(--gold-bright);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+    .inline-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .mini-btn {
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+    .upload-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(14, 116, 144, 0.5);
+      border: 1px solid rgba(145, 226, 255, 0.36);
+      color: #e0f7ff;
+    }
+    .upload-label:hover { background: rgba(14, 116, 144, 0.78); }
+    .upload-input { display: none; }
+    .custom-clip-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px dashed rgba(255,255,255,0.12);
+    }
+    .custom-clip-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .test-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+    .ar-warn {
+      margin-top: 6px;
+      font-size: 0.73rem;
+      line-height: 1.35;
+      color: #fde68a;
+      background: rgba(120, 53, 15, 0.45);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      border-radius: 10px;
+      padding: 7px 9px;
+    }
+
+    /* Layar Hasil */
+    .result-card {
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      border-radius: 28px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      text-align: center;
+    }
+    .barakallah-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(135deg, rgba(255, 229, 158, 0.28), rgba(214, 146, 29, 0.34));
+      border: 2px solid var(--gold);
+      border-radius: 999px;
+      padding: 8px 22px;
+      margin-bottom: 8px;
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+      box-shadow: 0 0 26px rgba(246, 201, 99, 0.40);
+    }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .stat-box {
+      background: rgba(3, 28, 46, 0.56);
+      border: 1px solid rgba(145, 226, 255, 0.22);
+      border-radius: 16px;
+      padding: 10px;
+    }
+    .stat-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #bae6fd; font-weight: 700; }
+    .stat-value { font-size: 1.5rem; font-weight: 900; color: var(--gold-bright); margin-top: 2px; }
+    .num-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .num-cell {
+      border-radius: 12px;
+      padding: 9px 0;
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: #fff;
+      border: 1.5px solid transparent;
+      transition: transform 0.12s ease;
+    }
+    .num-cell:hover { transform: scale(1.08); }
+    .num-cell.ok { background: rgba(16, 185, 129, 0.42); border-color: rgba(52, 211, 153, 0.75); }
+    .num-cell.no { background: rgba(244, 63, 94, 0.42); border-color: rgba(251, 113, 133, 0.78); }
+    .review-detail {
+      background: rgba(3, 28, 46, 0.68);
+      border: 1px solid rgba(246, 201, 99, 0.36);
+      border-radius: 16px;
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    .review-detail h4 { margin: 0 0 6px; color: var(--gold-bright); font-size: 0.92rem; }
+
+    #toastNotice {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      pointer-events: none;
+    }
+
+    @media (max-width: 640px) {
+      .hud-top-row { padding-right: 136px; }
+      .hud-pill { padding: 5px 10px; font-size: 0.76rem; }
+      .ctrl-text { display: none; }
+      .ctrl-btn { padding: 0; width: 38px; height: 38px; }
+      .menu-grid { grid-template-columns: 1fr; }
+      .feedback-card { flex-direction: column; text-align: center; gap: 8px; padding: 12px 14px; }
+      .feedback-info { text-align: center; }
+      .feedback-head { justify-content: center; }
+      .question-box { padding: 9px 12px; gap: 9px; }
+      .repeat-btn { width: 42px; height: 42px; font-size: 1.15rem; }
+      .test-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="Lautan interaktif tempat 4 ikan tropis membawa pilihan jawaban"></canvas>
+
+  <div id="toastNotice" class="hidden glass-panel"></div>
+
+  <!-- Kontrol Global Kanan Atas -->
+  <div id="topRightControls">
+    <button id="btnMusicQuick" class="btn-icon ctrl-btn" title="Musik Latar ON/OFF" aria-label="Musik Latar ON/OFF">
+      <span>🎵</span>
+      <span class="eq-bars" id="eqBars">
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+      </span>
+    </button>
+    <button id="btnMenuTop" class="btn-icon ctrl-btn hidden" title="Kembali ke Menu" aria-label="Kembali ke Menu">
+      <span>🏠</span><span class="ctrl-text">Menu</span>
+    </button>
+    <button id="btnOpenSettings" class="btn-icon ctrl-btn" title="Pengaturan Suara" aria-label="Pengaturan Suara">
+      <span>⚙️</span><span class="ctrl-text">Suara</span>
+    </button>
+  </div>
+
+  <!-- Beranda -->
+  <section id="menuScreen" class="overlay-center">
+    <div class="glass-panel menu-card animate-pop">
+      <div class="bismillah arabic">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+      <h1 id="menuTitle" class="menu-title animate-float">Samudra <span>Malaikat</span></h1>
+      <p class="menu-subtitle">Ketuk ikan tropis yang membawa jawaban benar!</p>
+
+      <div class="menu-grid">
+        <button id="btnModeAdventure" class="btn-gold menu-btn">
+          <span>🐚 Mode Petualangan</span>
+          <small>20 Soal Berurutan (#1–#20)</small>
+        </button>
+        <button id="btnModeRandom" class="btn-sea menu-btn">
+          <span>🐠 Mode Jelajah Acak</span>
+          <small>20 Soal Diacak</small>
+        </button>
+        <button id="btnModeNew" class="btn-sea menu-btn">
+          <span>✨ Soal Baru</span>
+          <small>Materi #11–#20 Saja</small>
+        </button>
+        <button id="btnOpenEncyclopedia" class="btn-sea menu-btn">
+          <span>📖 Ensiklopedia Laut</span>
+          <small>10 Malaikat &amp; Bekal Ilmu</small>
+        </button>
+      </div>
+
+      <p class="menu-note">
+        🎵 <strong>Musik Semangat</strong> • Belajar santai <strong>tanpa timer</strong><br>
+        Dilengkapi narator Indonesia &amp; lafal Arab fasih:
+        <span class="arabic">مَا شَاءَ اللَّهُ</span> • <span class="arabic">أَسْتَغْفِرُ اللَّهَ</span> • <span class="arabic">بَارَكَ اللَّهُ</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- HUD Permainan -->
+  <header id="gameHUD" class="hidden">
+    <div class="hud-inner">
+      <div class="hud-top-row">
+        <div class="hud-pill glass-panel"><span>Soal</span> <strong id="hudProgress">1 / 20</strong></div>
+        <div class="hud-pill glass-panel"><span>Skor</span> <strong id="hudScore">0</strong></div>
+        <div class="hud-pill glass-panel"><span id="hudModeLabel">Mode Petualangan</span></div>
+      </div>
+
+      <div class="question-box glass-panel">
+        <div class="question-content">
+          <div id="questionLabel" class="question-label">Nomor #1 • Ketuk ikan dengan jawaban tepat:</div>
+          <p id="questionText" class="question-text">Memuat pertanyaan...</p>
+          <div class="progress-track">
+            <div id="hudProgressFill" class="progress-fill" style="width: 5%;"></div>
+          </div>
+        </div>
+        <button id="btnRepeatQuestion" class="btn-icon repeat-btn" title="Ulangi Soal" aria-label="Ulangi pembacaan soal">🔊</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Panel Feedback Bawah (tidak menutupi ikan) -->
+  <section id="feedbackBar" class="hidden">
+    <div id="feedbackCard" class="glass-panel feedback-card animate-pop">
+      <div id="feedbackIcon" class="feedback-icon">✨</div>
+      <div class="feedback-info">
+        <div class="feedback-head">
+          <h3 id="feedbackTitle" class="feedback-title">Benar!</h3>
+          <span id="feedbackArabic" class="feedback-arabic arabic">مَا شَاءَ اللَّهُ</span>
+        </div>
+        <p id="feedbackBody" class="feedback-body"></p>
+      </div>
+      <button id="btnNextQuestion" class="btn-gold feedback-next-btn">Soal Berikutnya →</button>
+    </div>
+  </section>
+
+  <!-- Layar Hasil -->
+  <section id="resultScreen" class="overlay-center overlay-dim hidden">
+    <div class="glass-panel result-card animate-pop">
+      <div class="modal-header" style="justify-content:center;flex-direction:column;text-align:center;">
+        <div id="barakallahWrap" class="hidden">
+          <div class="barakallah-badge">
+            <span class="arabic">بَارَكَ اللَّهُ</span>
+            <button id="btnReplayBarakallah" class="btn-icon" style="width:36px;height:36px;border-radius:999px;font-size:1rem;" title="Ulangi Barakallah">🔊</button>
+          </div>
+        </div>
+        <h2 id="resultTitle" style="font-size:1.5rem;">Hasil Petualangan</h2>
+        <p id="resultSubtitle">Klik nomor soal di bawah untuk melihat pembahasan.</p>
+      </div>
+
+      <div class="modal-body">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Skor Benar</div>
+            <div id="resScoreText" class="stat-value">0 / 20</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Akurasi</div>
+            <div id="resAccuracyText" class="stat-value" style="color:#6ee7b7;">0%</div>
+          </div>
+        </div>
+
+        <div id="resNumGrid" class="num-grid"></div>
+        <div id="resReviewDetail" class="review-detail hidden"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btnRetryWrong" class="btn-gold hidden" style="border-radius:999px;padding:10px 20px;font-size:0.9rem;">↻ Ulangi Soal Salah</button>
+        <button id="btnPlayAgain" class="btn-gold" style="border-radius:999px;padding:10px 20px;font-size:0.9rem;">🐚 Main Lagi</button>
+        <button id="btnResultMenu" class="btn-sea" style="border-radius:999px;padding:10px 18px;font-size:0.9rem;">🏠 Beranda</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Ensiklopedia Laut (2 Tab) -->
+  <section id="encyclopediaScreen" class="overlay-center overlay-dim hidden">
+    <div class="glass-panel modal-card animate-pop">
+      <div class="modal-header">
+        <div>
+          <h2>📖 Ensiklopedia Laut</h2>
+          <p>Pelajari 10 Malaikat Allah &amp; bekal ilmu sebelum bermain</p>
+        </div>
+        <button id="btnCloseEncyclopedia" class="btn-icon" style="width:38px;height:38px;border-radius:999px;font-size:1.1rem;" aria-label="Tutup Ensiklopedia">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="tab-row">
+          <button id="tabAngels" class="tab-btn active">10 Malaikat Allah</button>
+          <button id="tabFacts" class="tab-btn">Bekal Ilmu Malaikat</button>
+        </div>
+        <div id="encyclopediaGrid" class="ency-grid"></div>
+        <div id="factsGrid" class="ency-grid hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnPlayFromEncy" class="btn-gold" style="border-radius:999px;padding:10px 24px;font-size:0.92rem;">🐚 Mulai Mode Petualangan</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Pengaturan Suara & Musik -->
+  <section id="settingsScreen" class="overlay-center overlay-dim hidden">
+    <div class="glass-panel modal-card narrow animate-pop">
+      <div class="modal-header">
+        <div>
+          <h2>⚙️ Pengaturan Suara &amp; Musik</h2>
+          <p>Musik semangat Web Audio API, narator Indonesia &amp; lafal Arab</p>
+        </div>
+        <button id="btnCloseSettings" class="btn-icon" style="width:38px;height:38px;border-radius:999px;font-size:1rem;" aria-label="Tutup Pengaturan">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- MUSIK LATAR -->
+        <div class="setting-section-title">🎵 Musik Latar (Semangat)</div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Musik Latar (Semangat)</div>
+            <div class="setting-desc">Otomatis meredup halus saat narator / lafal Arab berbunyi</div>
+          </div>
+          <button id="toggleMusicBtn" class="pill-toggle on">ON</button>
+        </div>
+
+        <div class="setting-block">
+          <div class="rate-row">
+            <span class="setting-title">Volume Musik</span>
+            <span id="musicVolBadge" class="rate-badge">45%</span>
+          </div>
+          <input id="musicVolSlider" type="range" min="0" max="100" step="1" value="45" aria-label="Volume musik latar" />
+
+          <label for="musicTrackSelect" class="setting-title" style="display:block;margin-top:10px;">Gaya Musik</label>
+          <select id="musicTrackSelect" class="voice-select">
+            <option value="samudra">Samudra Ceria (126 BPM • Islami-Tropis)</option>
+            <option value="tropis">Petualangan Tropis (130 BPM • Playful)</option>
+            <option value="nasyid">Nasyid Riang (118 BPM • Hangat)</option>
+          </select>
+
+          <div class="inline-row">
+            <button id="btnTestMusic" class="btn-gold mini-btn">▶ Tes Musik</button>
+            <label class="upload-label">
+              📁 Unggah Musik MP3/WAV
+              <input id="uploadMusicInput" class="upload-input" type="file" accept="audio/*" />
+            </label>
+            <button id="btnRemoveCustomMusic" class="btn-sea mini-btn hidden">✕ Reset Bawaan</button>
+          </div>
+          <div id="customMusicStatus" class="setting-desc" style="margin-top:6px;"></div>
+        </div>
+
+        <!-- NARATOR & SFX -->
+        <div class="setting-section-title">🔊 Narator &amp; Efek Suara</div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Narator Soal (Indonesia)</div>
+            <div class="setting-desc">Membacakan pertanyaan &amp; pembahasan</div>
+          </div>
+          <button id="toggleTTSBtn" class="pill-toggle on">ON</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Efek Suara (SFX)</div>
+            <div class="setting-desc">Chime benar, nada lembut salah &amp; gelembung</div>
+          </div>
+          <button id="toggleSFXBtn" class="pill-toggle on">ON</button>
+        </div>
+
+        <div class="setting-block">
+          <div class="rate-row">
+            <span class="setting-title">Kecepatan Baca</span>
+            <span id="rateValueBadge" class="rate-badge">0.90x</span>
+          </div>
+          <input id="rateSlider" type="range" min="0.7" max="1.25" step="0.05" value="0.9" aria-label="Kecepatan baca narator" />
+
+          <label for="voiceIdSelect" class="setting-title" style="display:block;margin-top:10px;">Voice Indonesia (id-ID)</label>
+          <select id="voiceIdSelect" class="voice-select">
+            <option value="">Otomatis (Indonesia terbaik)</option>
+          </select>
+
+          <label for="voiceArSelect" class="setting-title" style="display:block;margin-top:10px;">Voice Arab (ar-*)</label>
+          <select id="voiceArSelect" class="voice-select">
+            <option value="">Otomatis (Arab terbaik)</option>
+          </select>
+          <div id="arVoiceWarn" class="ar-warn hidden">
+            Browser ini belum memiliki voice Bahasa Arab sistem. Sistem menggunakan fallback fonetik bersih — atau Anda bisa mengunggah rekaman MP3/WAV sendiri di bawah ini.
+          </div>
+        </div>
+
+        <!-- TES SUARA -->
+        <div class="setting-block">
+          <div class="setting-title">Tes Suara</div>
+          <div class="test-grid">
+            <button id="btnTestSoal" class="btn-sea mini-btn">🔊 Tes Soal</button>
+            <button id="btnTestMasya" class="btn-gold mini-btn">🔊 <span class="arabic">مَا شَاءَ اللَّهُ</span></button>
+            <button id="btnTestAstaghfir" class="btn-sea mini-btn">🔊 <span class="arabic">أَسْتَغْفِرُ اللَّهَ</span></button>
+            <button id="btnTestBarakallah" class="btn-gold mini-btn">🔊 <span class="arabic">بَارَكَ اللَّهُ</span></button>
+          </div>
+        </div>
+
+        <!-- REKAMAN LAFAL ARAB KUSTOM (INDEXEDDB) -->
+        <div class="setting-block" style="margin-bottom:0;">
+          <div class="setting-title" style="margin-bottom:4px;">Rekaman Lafal Arab Sendiri (Opsional • IndexedDB)</div>
+          <div class="custom-clip-row">
+            <span class="setting-desc" style="color:#fff;"><span class="arabic">مَا شَاءَ اللَّهُ</span> <small id="statusMasya"></small></span>
+            <div style="display:flex;gap:6px;">
+              <label class="upload-label">📁 Unggah<input id="uploadMasya" class="upload-input" type="file" accept="audio/*" /></label>
+              <button id="delMasya" class="btn-sea mini-btn hidden">✕</button>
+            </div>
+          </div>
+          <div class="custom-clip-row">
+            <span class="setting-desc" style="color:#fff;"><span class="arabic">أَسْتَغْفِرُ اللَّهَ</span> <small id="statusAstaghfir"></small></span>
+            <div style="display:flex;gap:6px;">
+              <label class="upload-label">📁 Unggah<input id="uploadAstaghfir" class="upload-input" type="file" accept="audio/*" /></label>
+              <button id="delAstaghfir" class="btn-sea mini-btn hidden">✕</button>
+            </div>
+          </div>
+          <div class="custom-clip-row">
+            <span class="setting-desc" style="color:#fff;"><span class="arabic">بَارَكَ اللَّهُ</span> <small id="statusBarakallah"></small></span>
+            <div style="display:flex;gap:6px;">
+              <label class="upload-label">📁 Unggah<input id="uploadBarakallah" class="upload-input" type="file" accept="audio/*" /></label>
+              <button id="delBarakallah" class="btn-sea mini-btn hidden">✕</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. DATA 10 MALAIKAT & BANK 20 SOAL PILIHAN GANDA LENGKAP
+      // ============================================================
+      const ANGELS_INFO = [
+        { name: 'Jibril', arabic: 'جبريل', task: 'Menyampaikan wahyu kepada para nabi dan rasul.', species: 'clown' },
+        { name: 'Mikail', arabic: 'ميكائيل', task: 'Membagikan rezeki dan mengatur hujan serta angin.', species: 'tang' },
+        { name: 'Israfil', arabic: 'إسرافيل', task: 'Meniup sangkakala pada hari kiamat.', species: 'butterfly' },
+        { name: 'Izrail', arabic: 'عزرائيل', task: 'Mencabut nyawa seluruh makhluk hidup.', species: 'mandarin' },
+        { name: 'Munkar', arabic: 'منكر', task: 'Menanyai manusia di alam kubur bersama Malaikat Nakir.', species: 'clown' },
+        { name: 'Nakir', arabic: 'نكير', task: 'Pasangan Malaikat Munkar yang menanyai manusia di alam kubur.', species: 'tang' },
+        { name: 'Raqib', arabic: 'رقيب', task: 'Mencatat amal baik manusia.', species: 'butterfly' },
+        { name: 'Atid', arabic: 'عتيد', task: 'Mencatat amal buruk manusia.', species: 'mandarin' },
+        { name: 'Malik', arabic: 'مالك', task: 'Menjaga pintu neraka.', species: 'clown' },
+        { name: 'Ridwan', arabic: 'رضوان', task: 'Menjaga pintu surga.', species: 'butterfly' }
+      ];
+
+      const QUESTIONS = [
+        { num: 1, q: 'Malaikat yang bertugas menyampaikan wahyu kepada para nabi dan rasul adalah...', options: ['Malaikat Jibril', 'Malaikat Mikail', 'Malaikat Israfil', 'Malaikat Izrail'], answer: 'Malaikat Jibril', explain: 'Malaikat Jibril bertugas menyampaikan wahyu dari Allah kepada para nabi dan rasul.' },
+        { num: 2, q: 'Malaikat yang bertugas membagikan rezeki dan mengatur hujan serta angin adalah...', options: ['Malaikat Jibril', 'Malaikat Mikail', 'Malaikat Israfil', 'Malaikat Ridwan'], answer: 'Malaikat Mikail', explain: 'Malaikat Mikail bertugas membagikan rezeki serta mengatur turunnya hujan dan angin.' },
+        { num: 3, q: 'Malaikat yang bertugas meniup sangkakala pada hari kiamat adalah...', options: ['Malaikat Izrail', 'Malaikat Israfil', 'Malaikat Malik', 'Malaikat Raqib'], answer: 'Malaikat Israfil', explain: 'Malaikat Israfil bertugas meniup sangkakala sebagai tanda datangnya hari kiamat.' },
+        { num: 4, q: 'Malaikat yang bertugas mencabut nyawa seluruh makhluk hidup adalah...', options: ['Malaikat Atid', 'Malaikat Munkar', 'Malaikat Izrail', 'Malaikat Mikail'], answer: 'Malaikat Izrail', explain: 'Malaikat Izrail bertugas mencabut nyawa seluruh makhluk hidup atas izin Allah.' },
+        { num: 5, q: 'Malaikat yang bertugas menanyai manusia di alam kubur bersama Malaikat Nakir adalah...', options: ['Malaikat Raqib', 'Malaikat Malik', 'Malaikat Munkar', 'Malaikat Jibril'], answer: 'Malaikat Munkar', explain: 'Malaikat Munkar dan Nakir bertugas menanyai manusia di alam kubur.' },
+        { num: 6, q: 'Pasangan Malaikat Munkar yang juga bertugas menanyai manusia di alam kubur adalah...', options: ['Malaikat Nakir', 'Malaikat Atid', 'Malaikat Ridwan', 'Malaikat Israfil'], answer: 'Malaikat Nakir', explain: 'Malaikat Nakir mendampingi Malaikat Munkar menanyai manusia di alam kubur.' },
+        { num: 7, q: 'Malaikat yang bertugas mencatat amal baik manusia adalah...', options: ['Malaikat Atid', 'Malaikat Raqib', 'Malaikat Malik', 'Malaikat Izrail'], answer: 'Malaikat Raqib', explain: 'Malaikat Raqib selalu mencatat setiap amal kebaikan manusia.' },
+        { num: 8, q: 'Malaikat yang bertugas mencatat amal buruk manusia adalah...', options: ['Malaikat Raqib', 'Malaikat Munkar', 'Malaikat Atid', 'Malaikat Nakir'], answer: 'Malaikat Atid', explain: 'Malaikat Atid mencatat amal keburukan manusia dengan teliti.' },
+        { num: 9, q: 'Malaikat yang bertugas menjaga pintu neraka adalah...', options: ['Malaikat Ridwan', 'Malaikat Malik', 'Malaikat Izrail', 'Malaikat Mikail'], answer: 'Malaikat Malik', explain: 'Malaikat Malik adalah penjaga pintu neraka.' },
+        { num: 10, q: 'Malaikat yang bertugas menjaga pintu surga adalah...', options: ['Malaikat Malik', 'Malaikat Jibril', 'Malaikat Ridwan', 'Malaikat Israfil'], answer: 'Malaikat Ridwan', explain: 'Malaikat Ridwan adalah penjaga pintu surga yang ramah menyambut penghuni surga.' },
+        { num: 11, q: 'Iman kepada malaikat adalah rukun iman yang ke.........', options: ['Pertama (1)', 'Kedua (2)', 'Ketiga (3)', 'Keempat (4)'], answer: 'Kedua (2)', explain: 'Rukun iman ke-2 adalah beriman kepada malaikat-malaikat Allah.' },
+        { num: 12, q: 'Malaikat diciptakan dari...........', options: ['Tanah', 'Api', 'Cahaya (Nur)', 'Air'], answer: 'Cahaya (Nur)', explain: 'Allah menciptakan malaikat dari cahaya (nur).' },
+        { num: 13, q: 'Malaikat Jibril nama lainnya adalah......', options: ['Ruhul Qudus', 'Zabaniyah', 'Azrail', 'Kiraman Katibin'], answer: 'Ruhul Qudus', explain: 'Malaikat Jibril dikenal sebagai Ruhul Qudus dan juga Ruhul Amin.' },
+        { num: 14, q: 'Malaikat Malik nama lainnya adalah.......', options: ['Ruhul Amin', 'Zabaniyah', 'Ruhul Qudus', 'Munkar'], answer: 'Zabaniyah', explain: 'Malaikat Malik memimpin para malaikat Zabaniyah yang menjaga neraka.' },
+        { num: 15, q: 'Ciri-ciri orang yang beriman kepada malaikat adalah.......', options: ['Suka berbohong saat sendirian', 'Selalu berhati-hati dan jujur dalam berbuat', 'Malas beribadah dan sombong', 'Tidak peduli kepada sesama'], answer: 'Selalu berhati-hati dan jujur dalam berbuat', explain: 'Karena yakin amal dicatat malaikat, kita selalu berhati-hati dan jujur di mana pun berada.' },
+        { num: 16, q: 'Malaikat yang wajib kita ketahui ada.........', options: ['5 malaikat', '10 malaikat', '20 malaikat', '25 malaikat'], answer: '10 malaikat', explain: 'Ada 10 nama malaikat Allah beserta tugasnya yang wajib kita ketahui.' },
+        { num: 17, q: 'Makhluk yang tidak terlihat dinamakan.........', options: ['Makhluk nyata', 'Makhluk gaib', 'Makhluk air', 'Makhluk darat'], answer: 'Makhluk gaib', explain: 'Malaikat termasuk makhluk gaib karena tidak terlihat oleh mata manusia.' },
+        { num: 18, q: 'Malaikat adalah makhluk yang selalu.........', options: ['Tidur di malam hari', 'Lalai dari perintah Allah', 'Taat dan patuh kepada Allah', 'Makan dan minum seperti manusia'], answer: 'Taat dan patuh kepada Allah', explain: 'Malaikat tidak pernah membangkang; mereka selalu taat dan patuh kepada Allah.' },
+        { num: 19, q: 'Rasulullah bertemu malaikat Jibril sebanyak..........', options: ['1 kali', '2 kali dalam wujud aslinya', '5 kali', '10 kali'], answer: '2 kali dalam wujud aslinya', explain: 'Berdasarkan QS. An-Najm ayat 13-14, Rasulullah saw. melihat wujud asli Malaikat Jibril dua kali, yakni di ufuk tinggi dan di Sidratul Muntaha.' },
+        { num: 20, q: 'Malaikat adalah makhluk yang..................', options: ['Berjenis kelamin laki-laki', 'Butuh makan dan tidur', 'Suci dan tidak memiliki nafsu', 'Sering membangkang perintah'], answer: 'Suci dan tidak memiliki nafsu', explain: 'Malaikat tidak makan, tidak minum, tidak tidur, tidak berjenis kelamin, dan senantiasa bertasbih.' }
+      ];
+
+      // ============================================================
+      // 2. PREFERENSI & INDEXEDDB (UNTUK MUSIK & LAFAL ARAB KUSTOM)
+      // ============================================================
+      const PREF_KEY = 'samudra_malaikat_v4_prefs';
+      let prefs = {};
+      try { prefs = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch (_) {}
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(PREF_KEY, JSON.stringify({
+            musicEnabled: MusicEngine.enabled,
+            musicVolume: MusicEngine.volume,
+            musicTrack: MusicEngine.track,
+            ttsEnabled: Narrator.enabled,
+            sfxEnabled: SFX.enabled,
+            rate: Narrator.rate,
+            voiceIdURI: Narrator.voiceIdURI,
+            voiceArURI: Narrator.voiceArURI
+          }));
+        } catch (_) {}
+      }
+
+      const ClipDB = {
+        db: null,
+        init() {
+          return new Promise(resolve => {
+            if (!window.indexedDB) return resolve(false);
+            const req = indexedDB.open('SamudraMalaikatAudioDB', 1);
+            req.onupgradeneeded = e => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains('clips')) db.createObjectStore('clips');
+            };
+            req.onsuccess = e => { this.db = e.target.result; resolve(true); };
+            req.onerror = () => resolve(false);
+          });
+        },
+        put(key, blob) {
+          return new Promise(resolve => {
+            if (!this.db) return resolve(false);
+            const tx = this.db.transaction('clips', 'readwrite');
+            tx.objectStore('clips').put(blob, key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          });
+        },
+        get(key) {
+          return new Promise(resolve => {
+            if (!this.db) return resolve(null);
+            const tx = this.db.transaction('clips', 'readonly');
+            const req = tx.objectStore('clips').get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          });
+        },
+        del(key) {
+          return new Promise(resolve => {
+            if (!this.db) return resolve(false);
+            const tx = this.db.transaction('clips', 'readwrite');
+            tx.objectStore('clips').delete(key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          });
+        }
+      };
+
+      // ============================================================
+      // 3. SHARED WEB AUDIO CONTEXT + SFX + MUSIK SEMANGAT ENGINE
+      // ============================================================
+      let sharedCtx = null;
+      function getAudioCtx() {
+        if (!sharedCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) sharedCtx = new AC();
+        }
+        if (sharedCtx && sharedCtx.state === 'suspended') {
+          sharedCtx.resume().catch(() => {});
+        }
+        return sharedCtx;
+      }
+
+      const SFX = {
+        enabled: prefs.sfxEnabled !== false,
+        tone(freq, dur, type = 'sine', vol = 0.12, delay = 0, slideTo = null) {
+          if (!this.enabled) return;
+          const ctx = getAudioCtx();
+          if (!ctx) return;
+          const t = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.03);
+        },
+        bubble() { this.tone(360 + Math.random() * 140, 0.09, 'sine', 0.055, 0, 740); },
+        correct() {
+          this.tone(523.25, 0.26, 'triangle', 0.13, 0);
+          this.tone(659.25, 0.26, 'triangle', 0.13, 0.07);
+          this.tone(783.99, 0.32, 'triangle', 0.13, 0.14);
+          this.tone(1046.5, 0.44, 'sine', 0.12, 0.21);
+        },
+        wrong() {
+          this.tone(255, 0.2, 'sine', 0.1, 0, 190);
+          this.tone(192, 0.26, 'sine', 0.09, 0.1, 148);
+        },
+        celebration() {
+          [523.25, 659.25, 783.99, 1046.5, 1318.5, 1046.5, 1567.98].forEach((n, i) => {
+            this.tone(n, 0.38, 'triangle', 0.11, i * 0.09);
+          });
+        }
+      };
+
+      // Konversi MIDI ke Hz
+      const m2f = m => 440 * Math.pow(2, (m - 69) / 12);
+
+      // 3 Gaya Musik Semangat (16-bar Verse A & Chorus B)
+      const TRACKS = {
+        samudra: {
+          name: 'Samudra Ceria',
+          bpm: 126,
+          chords: [
+            [48, 52, 55, 60], [43, 47, 50, 55], [45, 48, 52, 57], [41, 45, 48, 53], // Verse: C G Am F
+            [41, 45, 48, 53], [43, 47, 50, 55], [40, 43, 47, 52], [45, 48, 52, 57]  // Chorus: F G Em Am
+          ],
+          bassRoots: [36, 31, 33, 29, 29, 31, 28, 33],
+          melody: [
+            72, 0, 76, 79, 76, 0, 74, 72,   74, 0, 79, 74, 71, 0, 74, 76,
+            72, 0, 76, 81, 79, 0, 76, 72,   77, 0, 76, 74, 72, 0, 69, 72,
+            77, 0, 81, 79, 77, 0, 76, 74,   79, 0, 83, 81, 79, 0, 76, 74,
+            76, 0, 79, 83, 81, 0, 79, 76,   81, 0, 79, 76, 74, 72, 74, 76
+          ],
+          leadType: 'flute'
+        },
+        tropis: {
+          name: 'Petualangan Tropis',
+          bpm: 130,
+          chords: [
+            [55, 59, 62, 67], [50, 54, 57, 62], [52, 55, 59, 64], [48, 52, 55, 60], // G D Em C
+            [55, 59, 62, 67], [48, 52, 55, 60], [50, 54, 57, 62], [55, 59, 62, 67]
+          ],
+          bassRoots: [43, 38, 40, 36, 43, 36, 38, 43],
+          melody: [
+            79, 83, 0, 86, 83, 79, 81, 0,   82, 0, 81, 78, 74, 0, 78, 81,
+            79, 76, 79, 83, 81, 0, 79, 76,  72, 76, 79, 84, 83, 79, 76, 0,
+            79, 0, 83, 86, 88, 0, 86, 83,   84, 81, 79, 76, 79, 0, 81, 83,
+            86, 0, 81, 78, 81, 83, 81, 78,  79, 0, 83, 86, 83, 0, 79, 0
+          ],
+          leadType: 'marimba'
+        },
+        nasyid: {
+          name: 'Nasyid Riang',
+          bpm: 118,
+          chords: [
+            [50, 54, 57, 62], [45, 49, 52, 57], [47, 50, 54, 59], [43, 47, 50, 55], // D A Bm G
+            [43, 47, 50, 55], [45, 49, 52, 57], [50, 54, 57, 62], [45, 49, 52, 57]
+          ],
+          bassRoots: [38, 33, 35, 31, 31, 33, 38, 33],
+          melody: [
+            74, 0, 78, 81, 78, 0, 74, 76,   73, 0, 76, 81, 78, 0, 76, 73,
+            71, 0, 74, 78, 76, 0, 74, 71,   79, 0, 78, 76, 74, 0, 71, 74,
+            79, 0, 83, 81, 79, 0, 78, 76,   81, 0, 78, 76, 74, 0, 76, 78,
+            81, 0, 86, 83, 81, 0, 78, 74,   76, 0, 78, 76, 74, 0, 73, 0
+          ],
+          leadType: 'oud'
+        }
+      };
+
+      const MusicEngine = {
+        enabled: prefs.musicEnabled !== false,
+        volume: typeof prefs.musicVolume === 'number' ? prefs.musicVolume : 0.45,
+        track: prefs.musicTrack || 'samudra',
+        intensity: 'calm', // calm (beranda/ensiklopedia) | full (bermain)
+        isPlaying: false,
+        previewing: false,
+        masterGain: null,
+        duckGain: null,
+        delayNode: null,
+        noiseBuffer: null,
+        schedulerId: null,
+        nextNoteTime: 0,
+        step: 0,
+        lookahead: 25,
+        scheduleAheadTime: 0.12,
+        beatPulse: 0,
+        duckDepth: 0,
+        duckSafetyTimer: null,
+        customAudioEl: null,
+        customObjectUrl: null,
+        hasCustomMusic: false,
+
+        ensureNodes() {
+          const ctx = getAudioCtx();
+          if (!ctx) return null;
+          if (!this.masterGain) {
+            this.duckGain = ctx.createGain();
+            this.duckGain.gain.value = 1.0;
+
+            this.masterGain = ctx.createGain();
+            this.masterGain.gain.value = 0.0001;
+
+            // Echo delay lembut agar instrumen terdengar luas seperti studio
+            this.delayNode = ctx.createDelay(0.5);
+            this.delayNode.delayTime.value = 0.24;
+            const fb = ctx.createGain();
+            fb.gain.value = 0.24;
+            const damp = ctx.createBiquadFilter();
+            damp.type = 'lowpass';
+            damp.frequency.value = 2600;
+            this.delayNode.connect(damp);
+            damp.connect(fb);
+            fb.connect(this.delayNode);
+            damp.connect(this.duckGain);
+
+            this.duckGain.connect(this.masterGain);
+            this.masterGain.connect(ctx.destination);
+
+            // Buffer noise putih untuk shaker & tak rebana
+            const len = Math.floor(ctx.sampleRate * 0.25);
+            this.noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+            const data = this.noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          }
+          return ctx;
+        },
+
+        async loadCustomMusic() {
+          const blob = await ClipDB.get('custom_bg_music');
+          if (this.customObjectUrl) {
+            URL.revokeObjectURL(this.customObjectUrl);
+            this.customObjectUrl = null;
+          }
+          if (blob) {
+            this.hasCustomMusic = true;
+            this.customObjectUrl = URL.createObjectURL(blob);
+            if (!this.customAudioEl) {
+              this.customAudioEl = new Audio();
+              this.customAudioEl.loop = true;
+            }
+            this.customAudioEl.src = this.customObjectUrl;
+            this.syncCustomVolume();
+          } else {
+            this.hasCustomMusic = false;
+            if (this.customAudioEl) {
+              this.customAudioEl.pause();
+              this.customAudioEl.src = '';
+            }
+            if (this.track === 'custom') this.track = 'samudra';
+          }
+          refreshMusicUI();
+        },
+
+        syncCustomVolume() {
+          if (!this.customAudioEl) return;
+          const duckFactor = this.duckDepth > 0 ? 0.18 : 1.0;
+          this.customAudioEl.volume = Math.max(0, Math.min(1, this.volume * duckFactor));
+        },
+
+        start() {
+          if (!this.enabled) return;
+          const ctx = this.ensureNodes();
+          if (!ctx) return;
+
+          if (this.track === 'custom' && this.hasCustomMusic && this.customAudioEl) {
+            this.stopSynth();
+            this.syncCustomVolume();
+            this.customAudioEl.play().catch(() => {});
+            this.isPlaying = true;
+            return;
+          }
+
+          if (this.customAudioEl) this.customAudioEl.pause();
+          if (this.isPlaying && this.schedulerId) {
+            this.fadeToVolume(this.volume, 0.25);
+            return;
+          }
+
+          this.isPlaying = true;
+          this.step = 0;
+          this.nextNoteTime = ctx.currentTime + 0.05;
+          this.fadeToVolume(this.volume, 0.6);
+          this.schedulerId = setInterval(() => this.scheduler(), this.lookahead);
+        },
+
+        stopSynth() {
+          if (this.schedulerId) {
+            clearInterval(this.schedulerId);
+            this.schedulerId = null;
+          }
+        },
+
+        stop() {
+          this.isPlaying = false;
+          this.previewing = false;
+          this.stopSynth();
+          if (this.customAudioEl) this.customAudioEl.pause();
+          if (this.masterGain && sharedCtx) {
+            const t = sharedCtx.currentTime;
+            this.masterGain.gain.cancelScheduledValues(t);
+            this.masterGain.gain.setTargetAtTime(0.0001, t, 0.08);
+          }
+        },
+
+        fadeToVolume(vol, dur = 0.25) {
+          if (!this.masterGain || !sharedCtx) return;
+          const t = sharedCtx.currentTime;
+          const target = Math.max(0.0001, vol * 0.55);
+          this.masterGain.gain.cancelScheduledValues(t);
+          this.masterGain.gain.setTargetAtTime(target, t, dur / 3);
+        },
+
+        setVolume(val) {
+          this.volume = Math.max(0, Math.min(1, val));
+          if (this.track === 'custom') this.syncCustomVolume();
+          else if (this.isPlaying) this.fadeToVolume(this.volume, 0.12);
+        },
+
+        setTrack(trackId) {
+          this.track = trackId;
+          if (this.isPlaying) {
+            this.stop();
+            this.start();
+          }
+          savePrefs();
+        },
+
+        setIntensity(mode) {
+          this.intensity = mode;
+        },
+
+        // Smart Audio Ducking saat narator / lafal Arab berbunyi
+        duck(active) {
+          clearTimeout(this.duckSafetyTimer);
+          if (active) {
+            this.duckDepth++;
+            if (this.duckGain && sharedCtx) {
+              const t = sharedCtx.currentTime;
+              this.duckGain.gain.cancelScheduledValues(t);
+              this.duckGain.gain.setTargetAtTime(0.18, t, 0.06);
+            }
+            this.syncCustomVolume();
+            // Timeout pengaman agar musik tidak pernah terjebak redup
+            this.duckSafetyTimer = setTimeout(() => this.forceUnduck(), 9000);
+          } else {
+            this.duckDepth = Math.max(0, this.duckDepth - 1);
+            if (this.duckDepth === 0) this.forceUnduck();
+          }
+        },
+
+        forceUnduck() {
+          clearTimeout(this.duckSafetyTimer);
+          this.duckDepth = 0;
+          if (this.duckGain && sharedCtx) {
+            const t = sharedCtx.currentTime;
+            this.duckGain.gain.cancelScheduledValues(t);
+            this.duckGain.gain.setTargetAtTime(1.0, t, 0.18);
+          }
+          this.syncCustomVolume();
+        },
+
+        scheduler() {
+          const ctx = sharedCtx;
+          if (!ctx || !this.isPlaying || !this.enabled) return;
+          const tr = TRACKS[this.track] || TRACKS.samudra;
+          const stepDur = (60 / tr.bpm) / 2; // 8th notes
+          while (this.nextNoteTime < ctx.currentTime + this.scheduleAheadTime) {
+            this.scheduleStep(this.step, this.nextNoteTime, stepDur, tr);
+            this.nextNoteTime += stepDur;
+            this.step = (this.step + 1) % 64;
+          }
+        },
+
+        scheduleStep(s, t, dur, tr) {
+          const bar = Math.floor(s / 8); // 0..7
+          const beat = s % 8; // 0..7 (8th notes dalam 1 bar)
+          const chord = tr.chords[bar];
+          const root = tr.bassRoots[bar];
+          const full = this.intensity === 'full' || this.previewing;
+
+          // 1. Rebana / Daf "Dum" (ketukan hangat + trigger beatPulse visual)
+          if (beat === 0 || beat === 3 || beat === 6) {
+            this.playDum(t, beat === 0 ? 0.42 : 0.24);
+            if (beat === 0 || beat === 4) {
+              const delayMs = Math.max(0, (t - sharedCtx.currentTime) * 1000);
+              setTimeout(() => { this.beatPulse = beat === 0 ? 1.0 : 0.65; }, delayMs);
+            }
+          }
+
+          // 2. Rebana / Daf "Tak" renyah
+          if (beat === 2 || beat === 4 || (full && beat === 7)) {
+            this.playTak(t, full ? 0.18 : 0.11);
+          }
+
+          // 3. Shaker ceria
+          if (full || beat % 2 === 0) {
+            this.playShaker(t, beat % 2 === 0 ? 0.065 : 0.042);
+          }
+
+          // 4. Bass memantul energik
+          if (beat === 0 || beat === 2 || beat === 4 || beat === 6) {
+            const octaveUp = beat === 6 ? 12 : 0;
+            this.playBass(t, m2f(root + octaveUp), dur * 1.4, full ? 0.24 : 0.17);
+          }
+
+          // 5. Arpeggio Kalimba / Harpa laut berkilau
+          const arpNote = chord[beat % chord.length] + 12;
+          this.playPluck(t, m2f(arpNote), dur * 1.3, full ? 0.11 : 0.085, true);
+
+          // 6. Melodi utama ceria (aktif penuh saat bermain / preview)
+          if (full) {
+            const mel = tr.melody[s];
+            if (mel && mel > 0) {
+              this.playLead(t, m2f(mel), dur * 1.55, tr.leadType, 0.15);
+            }
+          }
+        },
+
+        playDum(t, vol) {
+          const ctx = sharedCtx;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(142, t);
+          osc.frequency.exponentialRampToValueAtTime(56, t + 0.14);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+          osc.connect(gain);
+          gain.connect(this.duckGain);
+          osc.start(t);
+          osc.stop(t + 0.24);
+        },
+
+        playTak(t, vol) {
+          const ctx = sharedCtx;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1850;
+          filter.Q.value = 1.6;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.004);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.duckGain);
+          src.start(t);
+          src.stop(t + 0.09);
+        },
+
+        playShaker(t, vol) {
+          const ctx = sharedCtx;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.value = 5200;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.005);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.048);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.duckGain);
+          src.start(t);
+          src.stop(t + 0.06);
+        },
+
+        playBass(t, freq, dur, vol) {
+          const ctx = sharedCtx;
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          filter.type = 'lowpass';
+          filter.frequency.value = 460;
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.014);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.duckGain);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        },
+
+        playPluck(t, freq, dur, vol, sendDelay = false) {
+          const ctx = sharedCtx;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(gain);
+          gain.connect(this.duckGain);
+          if (sendDelay && this.delayNode) gain.connect(this.delayNode);
+          osc.start(t);
+          osc.stop(t + dur + 0.03);
+        },
+
+        playLead(t, freq, dur, type, vol) {
+          const ctx = sharedCtx;
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          if (type === 'marimba') {
+            osc.type = 'sine';
+            filter.type = 'lowpass';
+            filter.frequency.value = 3400;
+          } else if (type === 'oud') {
+            osc.type = 'sawtooth';
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1900, t);
+            filter.frequency.exponentialRampToValueAtTime(620, t + dur);
+          } else {
+            osc.type = 'triangle';
+            filter.type = 'lowpass';
+            filter.frequency.value = 2600;
+          }
+
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.duckGain);
+          if (this.delayNode) gain.connect(this.delayNode);
+          osc.start(t);
+          osc.stop(t + dur + 0.03);
+        },
+
+        playFanfare() {
+          if (!this.enabled) return;
+          const ctx = this.ensureNodes();
+          if (!ctx) return;
+          const t0 = ctx.currentTime + 0.02;
+          [72, 76, 79, 84].forEach((m, i) => {
+            this.playPluck(t0 + i * 0.08, m2f(m), 0.36, 0.14, true);
+          });
+        }
+      };
+
+      // ============================================================
+      // 4. ENGINE SUARA 2 SALURAN (INDONESIA + ARAB FASIH + DUCKING)
+      // ============================================================
+      const ARABIC_PHRASES = {
+        masya: { ar: 'مَا شَاءَ اللَّهُ', fallback: 'Masya Allah' },
+        astaghfir: { ar: 'أَسْتَغْفِرُ اللَّهَ', fallback: 'Astaghfirullah' },
+        barakallah: { ar: 'بَارَكَ اللَّهُ', fallback: 'Barakallah' }
+      };
+
+      const Narrator = {
+        supported: typeof window !== 'undefined' && 'speechSynthesis' in window,
+        enabled: prefs.ttsEnabled !== false,
+        rate: typeof prefs.rate === 'number' ? prefs.rate : 0.9,
+        voiceIdURI: prefs.voiceIdURI || '',
+        voiceArURI: prefs.voiceArURI || '',
+        idVoices: [],
+        arVoices: [],
+        allVoices: [],
+        activeBtn: null,
+        speakTimer: null,
+        activeCustomAudio: null,
+        isDucking: false,
+
+        init() {
+          if (!this.supported) return;
+          this.loadVoices();
+          window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+        },
+        loadVoices() {
+          if (!this.supported) return;
+          this.allVoices = window.speechSynthesis.getVoices() || [];
+          this.idVoices = this.allVoices.filter(v => /id[-_]id|^id\b/i.test(v.lang) || /indonesia|gadis|ardi|damayanti/i.test(v.name));
+          this.arVoices = this.allVoices.filter(v => /^ar\b|ar[-_]/i.test(v.lang) || /arabic|arab/i.test(v.name));
+          this.renderSelects();
+        },
+        renderSelects() {
+          const idSel = document.getElementById('voiceIdSelect');
+          const arSel = document.getElementById('voiceArSelect');
+          const arWarn = document.getElementById('arVoiceWarn');
+          if (idSel) {
+            idSel.innerHTML = '<option value="">Otomatis (Indonesia terbaik)</option>';
+            [...this.idVoices, ...this.allVoices.filter(v => !this.idVoices.includes(v))].forEach(v => {
+              const o = document.createElement('option');
+              o.value = v.voiceURI;
+              o.textContent = `${this.idVoices.includes(v) ? '🇮🇩 ' : ''}${v.name} (${v.lang})`;
+              idSel.appendChild(o);
+            });
+            idSel.value = this.voiceIdURI || '';
+          }
+          if (arSel) {
+            arSel.innerHTML = '<option value="">Otomatis (Arab terbaik)</option>';
+            this.arVoices.forEach(v => {
+              const o = document.createElement('option');
+              o.value = v.voiceURI;
+              o.textContent = `🕌 ${v.name} (${v.lang})`;
+              arSel.appendChild(o);
+            });
+            arSel.value = this.voiceArURI || '';
+          }
+          if (arWarn) arWarn.classList.toggle('hidden', this.arVoices.length > 0);
+        },
+        getBestIdVoice() {
+          if (this.voiceIdURI) {
+            const f = this.allVoices.find(v => v.voiceURI === this.voiceIdURI);
+            if (f) return f;
+          }
+          return this.idVoices.find(v => /google bahasa indonesia/i.test(v.name)) || this.idVoices[0] || null;
+        },
+        getBestArVoice() {
+          if (this.voiceArURI) {
+            const f = this.allVoices.find(v => v.voiceURI === this.voiceArURI);
+            if (f) return f;
+          }
+          return this.arVoices.find(v => /ar[-_]sa/i.test(v.lang)) || this.arVoices.find(v => /ar[-_]eg/i.test(v.lang)) || this.arVoices[0] || null;
+        },
+        setDucking(on) {
+          if (on && !this.isDucking) { this.isDucking = true; MusicEngine.duck(true); }
+          else if (!on && this.isDucking) { this.isDucking = false; MusicEngine.duck(false); }
+        },
+        stop() {
+          clearTimeout(this.speakTimer);
+          if (this.activeBtn) { this.activeBtn.classList.remove('speaking-pulse'); this.activeBtn = null; }
+          if (this.activeCustomAudio) {
+            this.activeCustomAudio.pause();
+            this.activeCustomAudio = null;
+          }
+          if (this.supported) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+          this.setDucking(false);
+        },
+        normalizeDots(text) {
+          return String(text || '').replace(/\.{3,}/g, ' titik-titik ');
+        },
+        speakID(text, { buttonEl = null, force = false } = {}) {
+          this.stop();
+          if (!this.supported || (!this.enabled && !force)) return;
+          const clean = this.normalizeDots(text).trim();
+          if (!clean) return;
+          this.speakTimer = setTimeout(() => {
+            const u = new SpeechSynthesisUtterance(clean);
+            u.lang = 'id-ID';
+            u.rate = this.rate;
+            u.pitch = 1.03;
+            const v = this.getBestIdVoice();
+            if (v) u.voice = v;
+            if (buttonEl) { this.activeBtn = buttonEl; buttonEl.classList.add('speaking-pulse'); }
+            this.setDucking(true);
+            const done = () => {
+              if (this.activeBtn === buttonEl && buttonEl) { buttonEl.classList.remove('speaking-pulse'); this.activeBtn = null; }
+              this.setDucking(false);
+            };
+            u.onend = done;
+            u.onerror = done;
+            try { window.speechSynthesis.speak(u); } catch (_) { done(); }
+          }, 50);
+        },
+        async speakArabic(key, { buttonEl = null, force = false } = {}) {
+          this.stop();
+          if (!this.enabled && !force) return;
+          const info = ARABIC_PHRASES[key];
+          if (!info) return;
+
+          // Prioritaskan rekaman MP3/WAV kustom dari IndexedDB
+          const blob = await ClipDB.get(`ar_${key}`);
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            const audio = new Audio(url);
+            this.activeCustomAudio = audio;
+            if (buttonEl) { this.activeBtn = buttonEl; buttonEl.classList.add('speaking-pulse'); }
+            this.setDucking(true);
+            const done = () => {
+              URL.revokeObjectURL(url);
+              if (this.activeCustomAudio === audio) this.activeCustomAudio = null;
+              if (this.activeBtn === buttonEl && buttonEl) { buttonEl.classList.remove('speaking-pulse'); this.activeBtn = null; }
+              this.setDucking(false);
+            };
+            audio.onended = done;
+            audio.onerror = done;
+            audio.play().catch(done);
+            return;
+          }
+
+          if (!this.supported) return;
+          const arVoice = this.getBestArVoice();
+          const u = new SpeechSynthesisUtterance(arVoice ? info.ar : info.fallback);
+          u.lang = arVoice ? (arVoice.lang || 'ar-SA') : 'id-ID';
+          u.rate = arVoice ? 0.85 : 0.9;
+          if (arVoice) u.voice = arVoice;
+          if (buttonEl) { this.activeBtn = buttonEl; buttonEl.classList.add('speaking-pulse'); }
+          this.setDucking(true);
+          const done = () => {
+            if (this.activeBtn === buttonEl && buttonEl) { buttonEl.classList.remove('speaking-pulse'); this.activeBtn = null; }
+            this.setDucking(false);
+          };
+          u.onend = done;
+          u.onerror = done;
+          try { window.speechSynthesis.speak(u); } catch (_) { done(); }
+        }
+      };
+
+      // ============================================================
+      // 5. DOM & STATE PERMAINAN
+      // ============================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const toastEl = document.getElementById('toastNotice');
+      const eqBars = Array.from(document.querySelectorAll('#eqBars .eq-bar'));
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.add('hidden'), 3200);
+      }
+
+      const ui = {
+        btnMusicQuick: document.getElementById('btnMusicQuick'),
+        btnMenuTop: document.getElementById('btnMenuTop'),
+        menuScreen: document.getElementById('menuScreen'),
+        menuTitle: document.getElementById('menuTitle'),
+        gameHUD: document.getElementById('gameHUD'),
+        hudProgress: document.getElementById('hudProgress'),
+        hudScore: document.getElementById('hudScore'),
+        hudModeLabel: document.getElementById('hudModeLabel'),
+        hudProgressFill: document.getElementById('hudProgressFill'),
+        questionLabel: document.getElementById('questionLabel'),
+        questionText: document.getElementById('questionText'),
+        btnRepeatQuestion: document.getElementById('btnRepeatQuestion'),
+        feedbackBar: document.getElementById('feedbackBar'),
+        feedbackCard: document.getElementById('feedbackCard'),
+        feedbackIcon: document.getElementById('feedbackIcon'),
+        feedbackTitle: document.getElementById('feedbackTitle'),
+        feedbackArabic: document.getElementById('feedbackArabic'),
+        feedbackBody: document.getElementById('feedbackBody'),
+        btnNextQuestion: document.getElementById('btnNextQuestion'),
+        resultScreen: document.getElementById('resultScreen'),
+        barakallahWrap: document.getElementById('barakallahWrap'),
+        btnReplayBarakallah: document.getElementById('btnReplayBarakallah'),
+        resultTitle: document.getElementById('resultTitle'),
+        resultSubtitle: document.getElementById('resultSubtitle'),
+        resScoreText: document.getElementById('resScoreText'),
+        resAccuracyText: document.getElementById('resAccuracyText'),
+        resNumGrid: document.getElementById('resNumGrid'),
+        resReviewDetail: document.getElementById('resReviewDetail'),
+        btnRetryWrong: document.getElementById('btnRetryWrong'),
+        encyclopediaScreen: document.getElementById('encyclopediaScreen'),
+        encyclopediaGrid: document.getElementById('encyclopediaGrid'),
+        factsGrid: document.getElementById('factsGrid'),
+        settingsScreen: document.getElementById('settingsScreen'),
+        toggleMusicBtn: document.getElementById('toggleMusicBtn'),
+        musicVolSlider: document.getElementById('musicVolSlider'),
+        musicVolBadge: document.getElementById('musicVolBadge'),
+        musicTrackSelect: document.getElementById('musicTrackSelect'),
+        btnTestMusic: document.getElementById('btnTestMusic'),
+        btnRemoveCustomMusic: document.getElementById('btnRemoveCustomMusic'),
+        customMusicStatus: document.getElementById('customMusicStatus'),
+        toggleTTSBtn: document.getElementById('toggleTTSBtn'),
+        toggleSFXBtn: document.getElementById('toggleSFXBtn'),
+        rateSlider: document.getElementById('rateSlider'),
+        rateValueBadge: document.getElementById('rateValueBadge')
+      };
+
+      const state = {
+        phase: 'menu', // menu | playing | feedback | result
+        mode: 'adventure', // adventure | random | new | retry
+        queue: [],
+        qIndex: 0,
+        records: [], // { question, chosen, isCorrect }
+        currentQ: null,
+        score: 0,
+        celebration: false,
+        time: 0
+      };
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let bubbles = [];
+      let seaweeds = [];
+      let corals = [];
+      let plankton = [];
+      let fishOptions = [];
+      let particles = [];
+      let ripples = [];
+      let miniCanvases = [];
+
+      // ============================================================
+      // 6. VISUAL BAWAH LAUT & 4 SPESIES IKAN TROPIS UNIK
+      // ============================================================
+      const SPECIES_STYLE = {
+        clown: { body: '#fb923c', fin: '#fed7aa', stripe: '#ffffff', glow: 'rgba(253, 186, 116, 0.6)' },
+        tang: { body: '#2563eb', fin: '#facc15', stripe: '#1e3a8a', glow: 'rgba(96, 165, 250, 0.6)' },
+        butterfly: { body: '#facc15', fin: '#fef08a', stripe: '#1f2937', glow: 'rgba(253, 224, 71, 0.6)' },
+        mandarin: { body: '#14b8a6', fin: '#fb923c', stripe: '#2563eb', glow: 'rgba(45, 212, 191, 0.6)' }
+      };
+      const SPECIES_ORDER = ['clown', 'tang', 'butterfly', 'mandarin'];
+      const LETTERS = ['A', 'B', 'C', 'D'];
+
+      function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        initScenery();
+        if (state.phase === 'playing' || state.phase === 'feedback') layoutFishOptions();
+      }
+
+      function initScenery() {
+        bubbles = [];
+        for (let i = 0; i < Math.min(46, Math.max(20, Math.floor(width / 30))); i++) {
+          bubbles.push({ x: Math.random() * width, y: Math.random() * height, r: 2 + Math.random() * 5.5, spd: 18 + Math.random() * 32, ph: Math.random() * 6.28, a: 0.16 + Math.random() * 0.25 });
+        }
+        plankton = [];
+        for (let i = 0; i < 40; i++) {
+          plankton.push({ x: Math.random() * width, y: Math.random() * height, r: 1.2 + Math.random() * 2.2, ph: Math.random() * 6.28, spd: 8 + Math.random() * 14 });
+        }
+        seaweeds = [];
+        const sc = Math.max(10, Math.floor(width / 80));
+        for (let i = 0; i < sc; i++) {
+          seaweeds.push({ x: (i / sc) * width + (Math.random() - 0.5) * 28, h: 52 + Math.random() * 82, ph: Math.random() * 6.28, hue: 152 + Math.random() * 30 });
+        }
+        corals = [];
+        const cc = Math.max(8, Math.floor(width / 130));
+        const col = ['#ec4899', '#f97316', '#f43f5e', '#c084fc', '#fb923c'];
+        for (let i = 0; i < cc; i++) {
+          corals.push({ x: (i / cc) * width + 34 + Math.random() * 34, r: 22 + Math.random() * 20, color: col[i % col.length], branches: 3 + (i % 3) });
+        }
+      }
+
+      function drawFishBody(c, species, x, y, dir, scale, t, ph = 0, highlight = null) {
+        const st = SPECIES_STYLE[species] || SPECIES_STYLE.clown;
+        const wag = Math.sin(t * 7.8 + ph) * 0.26;
+        const flap = Math.sin(t * 6.5 + ph) * 0.16;
+
+        c.save();
+        c.translate(x, y);
+        c.scale(dir * scale, scale);
+
+        // Glow aura
+        const glowColor = highlight === 'correct' ? 'rgba(52, 211, 153, 0.8)' : highlight === 'wrong' ? 'rgba(251, 113, 133, 0.78)' : st.glow;
+        const g = c.createRadialGradient(0, 0, 6, 0, 0, 42);
+        g.addColorStop(0, glowColor);
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = g;
+        c.beginPath(); c.arc(0, 0, 42, 0, Math.PI * 2); c.fill();
+
+        // Ekor
+        c.save();
+        c.translate(-22, 0);
+        c.rotate(wag);
+        c.fillStyle = st.fin;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(-18, -14);
+        c.quadraticCurveTo(-11, 0, -18, 14);
+        c.closePath();
+        c.fill();
+        c.restore();
+
+        // Sirip punggung
+        c.fillStyle = st.fin;
+        c.beginPath();
+        c.moveTo(-10, -13);
+        c.quadraticCurveTo(2, -26, 13, -12);
+        c.closePath();
+        c.fill();
+
+        // Tubuh
+        const rx = species === 'butterfly' ? 23 : 26;
+        const ry = species === 'butterfly' ? 19 : 16;
+        c.fillStyle = st.body;
+        c.beginPath();
+        c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Pola spesies
+        c.save();
+        c.beginPath();
+        c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        c.clip();
+        c.strokeStyle = st.stripe;
+        c.fillStyle = st.stripe;
+        if (species === 'clown') {
+          c.lineWidth = 6;
+          c.beginPath(); c.moveTo(-6, -ry); c.quadraticCurveTo(-1, 0, -6, ry); c.stroke();
+          c.beginPath(); c.moveTo(8, -ry); c.quadraticCurveTo(13, 0, 8, ry); c.stroke();
+        } else if (species === 'tang') {
+          c.lineWidth = 5;
+          c.beginPath(); c.moveTo(-2, -10); c.lineTo(14, -2); c.lineTo(-2, 6); c.stroke();
+        } else if (species === 'butterfly') {
+          c.lineWidth = 4;
+          c.beginPath(); c.moveTo(10, -ry); c.lineTo(10, ry); c.stroke();
+          c.beginPath(); c.moveTo(-6, -ry); c.lineTo(-6, ry); c.stroke();
+        } else {
+          c.globalAlpha = 0.72;
+          c.beginPath(); c.arc(-8, -3, 5, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(4, 5, 4.5, 0, Math.PI * 2); c.fill();
+        }
+        c.restore();
+
+        // Sirip samping
+        c.save();
+        c.translate(0, 4);
+        c.rotate(flap);
+        c.fillStyle = st.fin;
+        c.globalAlpha = 0.85;
+        c.beginPath();
+        c.ellipse(-2, 4, 8, 4.5, -0.35, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+
+        // Mata
+        c.fillStyle = '#0f172a';
+        c.beginPath(); c.arc(rx * 0.52, -4, 3.8, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff';
+        c.beginPath(); c.arc(rx * 0.52 + 1.3, -5.2, 1.3, 0, Math.PI * 2); c.fill();
+
+        c.restore();
+      }
+
+      // Tata letak 4 ikan anti-tumpang tindih (zig-zag desktop, 2x2 mobile)
+      function layoutFishOptions() {
+        const isMobile = width < 720;
+        const topSafe = isMobile ? Math.max(198, height * 0.27) : Math.max(176, height * 0.24);
+        const bottomSafe = height - (isMobile ? 96 : 112);
+        const usableH = Math.max(210, bottomSafe - topSafe);
+
+        fishOptions.forEach((f, i) => {
+          if (isMobile) {
+            const col = i % 2;
+            const row = Math.floor(i / 2);
+            f.baseX = col === 0 ? width * 0.27 : width * 0.73;
+            f.baseY = topSafe + (row + 0.5) * (usableH / 2);
+            f.cardW = Math.min(width * 0.44, 240);
+            f.dir = col === 0 ? 1 : -1;
+            f.scale = 0.82;
+          } else {
+            const laneH = usableH / 4;
+            f.baseX = i % 2 === 0 ? width * 0.36 : width * 0.64;
+            f.baseY = topSafe + (i + 0.5) * laneH;
+            f.cardW = Math.min(340, width * 0.40);
+            f.dir = i % 2 === 0 ? 1 : -1;
+            f.scale = 0.96;
+          }
+          if (!f.x) f.x = f.baseX;
+          if (!f.y) f.y = f.baseY;
+        });
+      }
+
+      function wrapText(c, text, maxW) {
+        const words = String(text).split(' ');
+        const lines = [];
+        let cur = '';
+        words.forEach(w => {
+          const test = cur ? cur + ' ' + w : w;
+          if (c.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+          else cur = test;
+        });
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function drawFishOption(f, t) {
+        const hoverScale = f.hovered ? 1.06 : 1.0;
+        let offsetX = 0, offsetY = 0;
+        if (f.react === 'correct') offsetY = -Math.abs(Math.sin(t * 10)) * 16;
+        if (f.react === 'wrong') offsetX = Math.sin(t * 48) * 7;
+
+        const fx = f.x + offsetX;
+        const fy = f.y + offsetY;
+        const cardW = f.cardW;
+        const textMaxW = cardW - 56;
+
+        ctx.save();
+        ctx.font = '800 14.5px "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
+        const lines = wrapText(ctx, f.text, textMaxW);
+        const cardH = Math.max(46, lines.length * 19 + 18);
+        const bx = fx - cardW / 2;
+        const by = fy + 22;
+
+        // Simpan hitbox untuk klik/tap yang presisi dan luas
+        f.hitBox = { x: Math.min(bx, fx - 44), y: fy - 34, w: Math.max(cardW, 88), h: (by + cardH) - (fy - 34) };
+
+        // Draw ikan
+        const hl = f.react === 'correct' ? 'correct' : f.react === 'wrong' ? 'wrong' : null;
+        drawFishBody(ctx, f.species, fx, fy - 4, f.dir, f.scale * hoverScale, t, f.phase, hl);
+
+        // Papan gelembung mutiara jawaban A/B/C/D
+        ctx.fillStyle = f.react === 'correct'
+          ? 'rgba(6, 78, 59, 0.94)'
+          : f.react === 'wrong'
+            ? 'rgba(136, 19, 55, 0.92)'
+            : 'rgba(5, 38, 62, 0.90)';
+        ctx.strokeStyle = f.react === 'correct'
+          ? '#34d399'
+          : f.react === 'wrong'
+            ? '#fb7185'
+            : f.hovered
+              ? '#ffe59e'
+              : 'rgba(246, 201, 99, 0.78)';
+        ctx.lineWidth = (f.hovered || f.react) ? 3 : 2;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, cardW, cardH, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        // Lencana huruf A/B/C/D
+        const badgeX = bx + 20;
+        const badgeY = by + cardH / 2;
+        ctx.fillStyle = f.react === 'correct' ? '#34d399' : f.react === 'wrong' ? '#fb7185' : '#f6c963';
+        ctx.beginPath();
+        ctx.arc(badgeX, badgeY, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f293a';
+        ctx.font = '900 13.5px "Trebuchet MS", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(f.letter, badgeX, badgeY + 0.5);
+
+        // Teks jawaban
+        ctx.fillStyle = '#f8fdff';
+        ctx.font = '800 14.5px "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const startY = by + cardH / 2 - ((lines.length - 1) * 19) / 2;
+        lines.forEach((ln, idx) => ctx.fillText(ln, bx + 42, startY + idx * 19));
+
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 7. ENSIKLOPEDIA 2 TAB
+      // ============================================================
+      function buildEncyclopedia() {
+        miniCanvases = [];
+        ui.encyclopediaGrid.innerHTML = '';
+        ANGELS_INFO.forEach((a, i) => {
+          const card = document.createElement('div');
+          card.className = 'ency-card';
+          const mini = document.createElement('canvas');
+          mini.className = 'ency-mini-canvas';
+          mini.width = 148;
+          mini.height = 104;
+          miniCanvases.push({ ctx: mini.getContext('2d'), species: a.species, phase: i * 0.7 });
+
+          const info = document.createElement('div');
+          info.className = 'ency-info';
+          info.innerHTML = `<div class="ency-name-row"><h3 class="ency-name">${a.name}</h3><span class="ency-arabic arabic">${a.arabic}</span></div><p class="ency-task">${a.task}</p>`;
+
+          const btn = document.createElement('button');
+          btn.className = 'btn-icon ency-listen-btn';
+          btn.textContent = '🔊 Dengarkan';
+          btn.addEventListener('click', () => {
+            unlockAudio();
+            Narrator.speakID(`Malaikat ${a.name}. ${a.task}`, { buttonEl: btn, force: true });
+          });
+
+          card.appendChild(mini);
+          card.appendChild(info);
+          card.appendChild(btn);
+          ui.encyclopediaGrid.appendChild(card);
+        });
+
+        ui.factsGrid.innerHTML = '';
+        QUESTIONS.slice(10).forEach(q => {
+          const card = document.createElement('div');
+          card.className = 'ency-card';
+          const info = document.createElement('div');
+          info.className = 'ency-info';
+          info.innerHTML = `<h3 class="ency-name">#${q.num} • ${q.answer}</h3><p class="ency-task">${q.explain}</p>`;
+          const btn = document.createElement('button');
+          btn.className = 'btn-icon ency-listen-btn';
+          btn.textContent = '🔊 Dengarkan';
+          btn.addEventListener('click', () => {
+            unlockAudio();
+            Narrator.speakID(`${q.q} Jawabannya adalah ${q.answer}. ${q.explain}`, { buttonEl: btn, force: true });
+          });
+          card.appendChild(info);
+          card.appendChild(btn);
+          ui.factsGrid.appendChild(card);
+        });
+      }
+
+      // ============================================================
+      // 8. ALUR KUIS & PENGOLAHAN JAWABAN
+      // ============================================================
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function unlockAudio() {
+        getAudioCtx();
+        if (MusicEngine.enabled && !MusicEngine.isPlaying) {
+          MusicEngine.start();
+        }
+      }
+
+      function startGame(mode, customQueue = null) {
+        unlockAudio();
+        SFX.bubble();
+        Narrator.stop();
+
+        state.mode = mode;
+        state.phase = 'playing';
+        state.celebration = false;
+        state.records = [];
+        state.qIndex = 0;
+        state.score = 0;
+        particles = [];
+
+        if (customQueue) state.queue = customQueue;
+        else if (mode === 'adventure') state.queue = [...QUESTIONS];
+        else if (mode === 'random') state.queue = shuffle(QUESTIONS);
+        else if (mode === 'new') state.queue = QUESTIONS.slice(10);
+
+        MusicEngine.setIntensity('full');
+        ui.menuScreen.classList.add('hidden');
+        ui.encyclopediaScreen.classList.add('hidden');
+        ui.settingsScreen.classList.add('hidden');
+        ui.resultScreen.classList.add('hidden');
+        ui.feedbackBar.classList.add('hidden');
+        ui.gameHUD.classList.remove('hidden');
+        ui.btnMenuTop.classList.remove('hidden');
+
+        loadQuestion();
+      }
+
+      function updateHUD() {
+        const total = state.queue.length;
+        ui.hudProgress.textContent = `${Math.min(state.qIndex + 1, total)} / ${total}`;
+        ui.hudScore.textContent = `${state.score}`;
+        const labels = {
+          adventure: 'Mode Petualangan',
+          random: 'Mode Jelajah Acak',
+          new: 'Soal Baru (#11–#20)',
+          retry: 'Ulangi Soal Salah'
+        };
+        ui.hudModeLabel.textContent = labels[state.mode] || 'Mode Petualangan';
+        ui.hudProgressFill.style.width = `${((state.qIndex + 1) / total) * 100}%`;
+      }
+
+      function loadQuestion() {
+        if (state.qIndex >= state.queue.length) {
+          showResults();
+          return;
+        }
+        state.phase = 'playing';
+        state.currentQ = state.queue[state.qIndex];
+        ui.questionLabel.textContent = `Soal #${state.currentQ.num} • Ketuk ikan yang membawa jawaban benar:`;
+        ui.questionText.textContent = state.currentQ.q;
+        ui.feedbackBar.classList.add('hidden');
+        updateHUD();
+
+        const shuffledOpts = shuffle(state.currentQ.options);
+        fishOptions = shuffledOpts.map((text, idx) => ({
+          letter: LETTERS[idx],
+          text,
+          species: SPECIES_ORDER[idx],
+          isCorrect: text === state.currentQ.answer,
+          phase: idx * 1.4,
+          x: 0, y: 0, baseX: 0, baseY: 0,
+          dir: 1, scale: 1, cardW: 260,
+          hovered: false, react: null, hitBox: null
+        }));
+        layoutFishOptions();
+
+        Narrator.speakID(state.currentQ.q, { buttonEl: ui.btnRepeatQuestion });
+      }
+
+      function spawnBurst(x, y, color, count = 20) {
+        for (let i = 0; i < count; i++) {
+          const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 65 + Math.random() * 140;
+          particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 3 + Math.random() * 4.5, color, life: 1, decay: 0.9 + Math.random() * 0.5 });
+        }
+      }
+
+      function handleChoice(f) {
+        if (state.phase !== 'playing') return;
+        state.phase = 'feedback';
+        const isCorrect = f.isCorrect;
+
+        state.records.push({ question: state.currentQ, chosen: f.text, isCorrect });
+        fishOptions.forEach(opt => {
+          if (opt.isCorrect) opt.react = 'correct';
+          else if (opt === f && !isCorrect) opt.react = 'wrong';
+        });
+
+        if (isCorrect) {
+          state.score++;
+          SFX.correct();
+          MusicEngine.playFanfare();
+          spawnBurst(f.x, f.y, '#fde047', 24);
+          spawnBurst(f.x, f.y, '#34d399', 14);
+          Narrator.speakArabic('masya');
+
+          ui.feedbackCard.style.borderColor = '#34d399';
+          ui.feedbackIcon.textContent = '🌟';
+          ui.feedbackTitle.textContent = 'Benar!';
+          ui.feedbackTitle.style.color = '#6ee7b7';
+          ui.feedbackArabic.textContent = 'مَا شَاءَ اللَّهُ';
+          ui.feedbackBody.textContent = state.currentQ.explain;
+        } else {
+          SFX.wrong();
+          spawnBurst(f.x, f.y, '#fb7185', 14);
+          Narrator.speakArabic('astaghfir');
+
+          ui.feedbackCard.style.borderColor = '#fb7185';
+          ui.feedbackIcon.textContent = '🌊';
+          ui.feedbackTitle.textContent = 'Kurang Tepat';
+          ui.feedbackTitle.style.color = '#fda4af';
+          ui.feedbackArabic.textContent = 'أَسْتَغْفِرُ اللَّهَ';
+          ui.feedbackBody.innerHTML = `Jawaban benar: <strong>${state.currentQ.answer}</strong>. ${state.currentQ.explain}`;
+        }
+
+        const isLast = state.qIndex >= state.queue.length - 1;
+        ui.btnNextQuestion.textContent = isLast ? 'Lihat Hasil →' : 'Soal Berikutnya →';
+        ui.feedbackBar.classList.remove('hidden');
+        updateHUD();
+      }
+
+      function showResults() {
+        state.phase = 'result';
+        MusicEngine.setIntensity('calm');
+        ui.gameHUD.classList.add('hidden');
+        ui.feedbackBar.classList.add('hidden');
+        ui.resultScreen.classList.remove('hidden');
+
+        const total = state.queue.length;
+        const pct = Math.round((state.score / total) * 100);
+        const isPerfect = state.score === total;
+
+        ui.resScoreText.textContent = `${state.score} / ${total}`;
+        ui.resAccuracyText.textContent = `${pct}%`;
+
+        // Grid nomor soal
+        ui.resNumGrid.innerHTML = '';
+        ui.resReviewDetail.classList.add('hidden');
+        state.records.forEach((rec, idx) => {
+          const btn = document.createElement('button');
+          btn.className = `num-cell ${rec.isCorrect ? 'ok' : 'no'}`;
+          btn.textContent = `#${rec.question.num}`;
+          btn.addEventListener('click', () => {
+            ui.resReviewDetail.classList.remove('hidden');
+            ui.resReviewDetail.innerHTML = `
+              <h4>Soal #${rec.question.num} (${rec.isCorrect ? '✅ Benar' : '❌ Salah'})</h4>
+              <div><strong>Pertanyaan:</strong> ${rec.question.q}</div>
+              <div><strong>Jawaban kamu:</strong> ${rec.chosen}</div>
+              <div><strong>Jawaban benar:</strong> ${rec.question.answer}</div>
+              <div style="margin-top:4px;color:#dbeafe;">${rec.question.explain}</div>
+              <button id="btnListenReview" class="btn-icon mini-btn" style="margin-top:8px;">🔊 Dengarkan Soal</button>
+            `;
+            document.getElementById('btnListenReview').addEventListener('click', () => {
+              Narrator.speakID(`${rec.question.q} Jawabannya adalah ${rec.question.answer}. ${rec.question.explain}`, { force: true });
+            });
+          });
+          ui.resNumGrid.appendChild(btn);
+        });
+
+        const wrongQs = state.records.filter(r => !r.isCorrect).map(r => r.question);
+        ui.btnRetryWrong.classList.toggle('hidden', wrongQs.length === 0);
+        ui.btnRetryWrong.onclick = () => startGame('retry', wrongQs);
+
+        if (isPerfect) {
+          state.celebration = true;
+          ui.barakallahWrap.classList.remove('hidden');
+          ui.resultTitle.textContent = 'Semua Jawaban Benar!';
+          ui.resultSubtitle.textContent = 'Kamu hebat! Semua soal dijawab dengan tepat.';
+          SFX.celebration();
+          MusicEngine.playFanfare();
+          Narrator.speakArabic('barakallah', { buttonEl: ui.btnReplayBarakallah });
+        } else {
+          // <100%: TIDAK mengucapkan Barakallah dan tidak ada TTS otomatis di layar hasil
+          state.celebration = false;
+          Narrator.stop();
+          ui.barakallahWrap.classList.add('hidden');
+          ui.resultTitle.textContent = 'Tetap Semangat!';
+          ui.resultSubtitle.textContent = 'Klik nomor soal berwarna merah untuk melihat pembahasannya.';
+        }
+      }
+
+      function goHome() {
+        Narrator.stop();
+        state.phase = 'menu';
+        state.celebration = false;
+        fishOptions = [];
+        MusicEngine.setIntensity('calm');
+        ui.gameHUD.classList.add('hidden');
+        ui.btnMenuTop.classList.add('hidden');
+        ui.feedbackBar.classList.add('hidden');
+        ui.resultScreen.classList.add('hidden');
+        ui.encyclopediaScreen.classList.add('hidden');
+        ui.settingsScreen.classList.add('hidden');
+        ui.menuScreen.classList.remove('hidden');
+      }
+
+      // ============================================================
+      // 9. INTERAKSI CANVAS & TOMBOL UI
+      // ============================================================
+      function hitTest(px, py) {
+        for (let i = fishOptions.length - 1; i >= 0; i--) {
+          const b = fishOptions[i].hitBox;
+          if (b && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return fishOptions[i];
+        }
+        return null;
+      }
+
+      canvas.addEventListener('pointermove', e => {
+        if (state.phase !== 'playing') return;
+        const h = hitTest(e.clientX, e.clientY);
+        fishOptions.forEach(f => { f.hovered = (f === h); });
+        canvas.style.cursor = h ? 'pointer' : 'default';
+      });
+
+      canvas.addEventListener('pointerdown', e => {
+        unlockAudio();
+        ripples.push({ x: e.clientX, y: e.clientY, r: 6, life: 1 });
+        if (state.phase === 'playing') {
+          const h = hitTest(e.clientX, e.clientY);
+          if (h) { handleChoice(h); return; }
+        }
+        SFX.bubble();
+      });
+
+      // Beranda & Navigasi
+      document.getElementById('btnModeAdventure').addEventListener('click', () => startGame('adventure'));
+      document.getElementById('btnModeRandom').addEventListener('click', () => startGame('random'));
+      document.getElementById('btnModeNew').addEventListener('click', () => startGame('new'));
+      document.getElementById('btnOpenEncyclopedia').addEventListener('click', () => {
+        unlockAudio(); SFX.bubble();
+        ui.encyclopediaScreen.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseEncyclopedia').addEventListener('click', () => {
+        Narrator.stop();
+        ui.encyclopediaScreen.classList.add('hidden');
+      });
+      document.getElementById('btnPlayFromEncy').addEventListener('click', () => startGame('adventure'));
+      document.getElementById('tabAngels').addEventListener('click', e => {
+        e.target.classList.add('active');
+        document.getElementById('tabFacts').classList.remove('active');
+        ui.encyclopediaGrid.classList.remove('hidden');
+        ui.factsGrid.classList.add('hidden');
+      });
+      document.getElementById('tabFacts').addEventListener('click', e => {
+        e.target.classList.add('active');
+        document.getElementById('tabAngels').classList.remove('active');
+        ui.factsGrid.classList.remove('hidden');
+        ui.encyclopediaGrid.classList.add('hidden');
+      });
+
+      ui.btnRepeatQuestion.addEventListener('click', () => {
+        unlockAudio();
+        if (state.currentQ) Narrator.speakID(state.currentQ.q, { buttonEl: ui.btnRepeatQuestion, force: true });
+      });
+      ui.btnNextQuestion.addEventListener('click', () => {
+        unlockAudio(); SFX.bubble();
+        Narrator.stop();
+        state.qIndex++;
+        loadQuestion();
+      });
+      ui.btnReplayBarakallah.addEventListener('click', () => {
+        unlockAudio();
+        Narrator.speakArabic('barakallah', { buttonEl: ui.btnReplayBarakallah, force: true });
+      });
+      document.getElementById('btnPlayAgain').addEventListener('click', () => startGame(state.mode === 'retry' ? 'adventure' : state.mode));
+      document.getElementById('btnResultMenu').addEventListener('click', goHome);
+      ui.btnMenuTop.addEventListener('click', goHome);
+
+      // Quick Toggle Musik
+      ui.btnMusicQuick.addEventListener('click', () => {
+        getAudioCtx();
+        MusicEngine.enabled = !MusicEngine.enabled;
+        if (MusicEngine.enabled) MusicEngine.start();
+        else MusicEngine.stop();
+        savePrefs();
+        refreshMusicUI();
+      });
+
+      // Modal Pengaturan Suara & Musik
+      function refreshMusicUI() {
+        ui.btnMusicQuick.classList.toggle('is-off', !MusicEngine.enabled);
+        ui.toggleMusicBtn.textContent = MusicEngine.enabled ? 'ON' : 'OFF';
+        ui.toggleMusicBtn.className = `pill-toggle ${MusicEngine.enabled ? 'on' : 'off'}`;
+        ui.musicVolSlider.value = Math.round(MusicEngine.volume * 100);
+        ui.musicVolBadge.textContent = `${Math.round(MusicEngine.volume * 100)}%`;
+
+        const sel = ui.musicTrackSelect;
+        const customOpt = sel.querySelector('option[value="custom"]');
+        if (MusicEngine.hasCustomMusic && !customOpt) {
+          const o = document.createElement('option');
+          o.value = 'custom';
+          o.textContent = 'Musik Kustom (MP3/WAV)';
+          sel.appendChild(o);
+        } else if (!MusicEngine.hasCustomMusic && customOpt) {
+          customOpt.remove();
+        }
+        sel.value = MusicEngine.track;
+        ui.btnRemoveCustomMusic.classList.toggle('hidden', !MusicEngine.hasCustomMusic);
+        ui.customMusicStatus.textContent = MusicEngine.hasCustomMusic ? '✓ Musik kustom tersimpan di IndexedDB.' : '';
+        ui.btnTestMusic.textContent = MusicEngine.previewing ? '■ Stop Tes' : '▶ Tes Musik';
+      }
+
+      async function refreshCustomClipStatuses() {
+        for (const [key, labelId, delId] of [
+          ['masya', 'statusMasya', 'delMasya'],
+          ['astaghfir', 'statusAstaghfir', 'delAstaghfir'],
+          ['barakallah', 'statusBarakallah', 'delBarakallah']
+        ]) {
+          const blob = await ClipDB.get(`ar_${key}`);
+          document.getElementById(labelId).textContent = blob ? '(Rekaman aktif)' : '';
+          document.getElementById(delId).classList.toggle('hidden', !blob);
+        }
+      }
+
+      document.getElementById('btnOpenSettings').addEventListener('click', () => {
+        unlockAudio();
+        Narrator.loadVoices();
+        refreshMusicUI();
+        ui.toggleTTSBtn.textContent = Narrator.enabled ? 'ON' : 'OFF';
+        ui.toggleTTSBtn.className = `pill-toggle ${Narrator.enabled ? 'on' : 'off'}`;
+        ui.toggleSFXBtn.textContent = SFX.enabled ? 'ON' : 'OFF';
+        ui.toggleSFXBtn.className = `pill-toggle ${SFX.enabled ? 'on' : 'off'}`;
+        ui.rateSlider.value = Narrator.rate.toFixed(2);
+        ui.rateValueBadge.textContent = `${Narrator.rate.toFixed(2)}x`;
+        refreshCustomClipStatuses();
+        ui.settingsScreen.classList.remove('hidden');
+      });
+
+      document.getElementById('btnCloseSettings').addEventListener('click', () => {
+        MusicEngine.previewing = false;
+        refreshMusicUI();
+        ui.settingsScreen.classList.add('hidden');
+      });
+
+      ui.toggleMusicBtn.addEventListener('click', () => {
+        getAudioCtx();
+        MusicEngine.enabled = !MusicEngine.enabled;
+        if (MusicEngine.enabled) MusicEngine.start();
+        else MusicEngine.stop();
+        savePrefs();
+        refreshMusicUI();
+      });
+      ui.musicVolSlider.addEventListener('input', e => {
+        const v = Number(e.target.value) / 100;
+        MusicEngine.setVolume(v);
+        ui.musicVolBadge.textContent = `${e.target.value}%`;
+        savePrefs();
+      });
+      ui.musicTrackSelect.addEventListener('change', e => {
+        getAudioCtx();
+        MusicEngine.setTrack(e.target.value);
+        refreshMusicUI();
+      });
+      ui.btnTestMusic.addEventListener('click', () => {
+        getAudioCtx();
+        if (MusicEngine.previewing) {
+          MusicEngine.previewing = false;
+          if (state.phase === 'menu') MusicEngine.setIntensity('calm');
+        } else {
+          MusicEngine.enabled = true;
+          MusicEngine.previewing = true;
+          MusicEngine.start();
+        }
+        refreshMusicUI();
+      });
+
+      document.getElementById('uploadMusicInput').addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        await ClipDB.put('custom_bg_music', file);
+        await MusicEngine.loadCustomMusic();
+        MusicEngine.setTrack('custom');
+        showToast('Musik kustom berhasil disimpan!');
+        e.target.value = '';
+      });
+      ui.btnRemoveCustomMusic.addEventListener('click', async () => {
+        await ClipDB.del('custom_bg_music');
+        await MusicEngine.loadCustomMusic();
+        MusicEngine.setTrack('samudra');
+        showToast('Kembali ke musik bawaan Samudra Ceria.');
+      });
+
+      ui.toggleTTSBtn.addEventListener('click', () => {
+        Narrator.enabled = !Narrator.enabled;
+        if (!Narrator.enabled) Narrator.stop();
+        savePrefs();
+        ui.toggleTTSBtn.textContent = Narrator.enabled ? 'ON' : 'OFF';
+        ui.toggleTTSBtn.className = `pill-toggle ${Narrator.enabled ? 'on' : 'off'}`;
+      });
+      ui.toggleSFXBtn.addEventListener('click', () => {
+        SFX.enabled = !SFX.enabled;
+        savePrefs();
+        ui.toggleSFXBtn.textContent = SFX.enabled ? 'ON' : 'OFF';
+        ui.toggleSFXBtn.className = `pill-toggle ${SFX.enabled ? 'on' : 'off'}`;
+      });
+      ui.rateSlider.addEventListener('input', e => {
+        Narrator.rate = parseFloat(e.target.value);
+        ui.rateValueBadge.textContent = `${Narrator.rate.toFixed(2)}x`;
+        savePrefs();
+      });
+      document.getElementById('voiceIdSelect').addEventListener('change', e => { Narrator.voiceIdURI = e.target.value; savePrefs(); });
+      document.getElementById('voiceArSelect').addEventListener('change', e => { Narrator.voiceArURI = e.target.value; savePrefs(); });
+
+      document.getElementById('btnTestSoal').addEventListener('click', () => {
+        unlockAudio();
+        Narrator.speakID('Iman kepada malaikat adalah rukun iman yang ke titik-titik', { force: true });
+      });
+      document.getElementById('btnTestMasya').addEventListener('click', () => { unlockAudio(); SFX.correct(); Narrator.speakArabic('masya', { force: true }); });
+      document.getElementById('btnTestAstaghfir').addEventListener('click', () => { unlockAudio(); SFX.wrong(); Narrator.speakArabic('astaghfir', { force: true }); });
+      document.getElementById('btnTestBarakallah').addEventListener('click', () => { unlockAudio(); SFX.celebration(); Narrator.speakArabic('barakallah', { force: true }); });
+
+      [['masya', 'uploadMasya', 'delMasya'], ['astaghfir', 'uploadAstaghfir', 'delAstaghfir'], ['barakallah', 'uploadBarakallah', 'delBarakallah']].forEach(([key, upId, delId]) => {
+        document.getElementById(upId).addEventListener('change', async e => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          await ClipDB.put(`ar_${key}`, file);
+          refreshCustomClipStatuses();
+          showToast('Rekaman lafal Arab berhasil disimpan!');
+          e.target.value = '';
+        });
+        document.getElementById(delId).addEventListener('click', async () => {
+          await ClipDB.del(`ar_${key}`);
+          refreshCustomClipStatuses();
+          showToast('Rekaman kustom dihapus.');
+        });
+      });
+
+      // ============================================================
+      // 10. LOOP ANIMASI & RENDER BEAT-REACTIVE
+      // ============================================================
+      function drawBackground(t, beat) {
+        const g = ctx.createLinearGradient(0, 0, 0, height);
+        g.addColorStop(0, '#16bdd8');
+        g.addColorStop(0.32, '#0a719e');
+        g.addColorStop(0.75, '#064169');
+        g.addColorStop(1, '#031e33');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, width, height);
+
+        // Sinar matahari god-rays
+        ctx.save();
+        const rayBoost = 1 + beat * 0.16;
+        for (let i = 0; i < 6; i++) {
+          const rx = (width / 5) * i + Math.sin(t * 0.4 + i) * 40;
+          const rw = (64 + Math.sin(t * 0.65 + i * 2) * 18) * rayBoost;
+          const rg = ctx.createLinearGradient(rx, 0, rx + 100, height * 0.85);
+          rg.addColorStop(0, `rgba(255, 232, 163, ${0.22 + beat * 0.08})`);
+          rg.addColorStop(0.55, 'rgba(186, 230, 253, 0.07)');
+          rg.addColorStop(1, 'rgba(186, 230, 253, 0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.moveTo(rx - rw * 0.5, 0);
+          ctx.lineTo(rx + rw * 0.5, 0);
+          ctx.lineTo(rx + rw * 1.7 + 50, height * 0.88);
+          ctx.lineTo(rx - rw * 0.2 + 50, height * 0.88);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawSeafloor(t) {
+        ctx.fillStyle = 'rgba(4, 34, 58, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(0, height);
+        for (let x = 0; x <= width; x += 60) {
+          ctx.lineTo(x, height - (62 + Math.sin(x * 0.011 + 1.2) * 20));
+        }
+        ctx.lineTo(width, height);
+        ctx.closePath();
+        ctx.fill();
+
+        corals.forEach(c => {
+          ctx.save();
+          ctx.translate(c.x, height - 18);
+          ctx.fillStyle = c.color;
+          ctx.globalAlpha = 0.72;
+          for (let b = 0; b < c.branches; b++) {
+            const bx = (b - (c.branches - 1) / 2) * 14;
+            const bh = c.r * (0.72 + (b % 2) * 0.28);
+            ctx.beginPath(); ctx.roundRect(bx - 6, -bh, 12, bh + 12, 8); ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        seaweeds.forEach(sw => {
+          ctx.save();
+          ctx.strokeStyle = `hsla(${sw.hue}, 58%, 38%, 0.8)`;
+          ctx.lineWidth = 6; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(sw.x, height);
+          const segH = sw.h / 5;
+          for (let i = 1; i <= 5; i++) {
+            ctx.lineTo(sw.x + Math.sin(t * 1.5 + sw.ph + i * 0.55) * (i * 5), height - segH * i);
+          }
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        const sand = ctx.createLinearGradient(0, height - 34, 0, height);
+        sand.addColorStop(0, '#0a4a63'); sand.addColorStop(1, '#062b3d');
+        ctx.fillStyle = sand;
+        ctx.beginPath(); ctx.moveTo(0, height);
+        for (let x = 0; x <= width; x += 50) ctx.lineTo(x, height - 20 - Math.sin(x * 0.018) * 5);
+        ctx.lineTo(width, height); ctx.closePath(); ctx.fill();
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        state.time += dt;
+
+        // Meluruhkan beatPulse secara mulus
+        MusicEngine.beatPulse = Math.max(0, MusicEngine.beatPulse - dt * 3.8);
+        const beat = MusicEngine.beatPulse;
+
+        // Equalizer mini & denyut judul Beranda mengikuti ketukan musik
+        if (MusicEngine.enabled && MusicEngine.isPlaying) {
+          eqBars.forEach((bar, i) => {
+            const h = 4 + Math.min(10, (beat * 9) + Math.abs(Math.sin(state.time * 7 + i * 1.4)) * 5);
+            bar.style.height = `${h}px`;
+          });
+          if (state.phase === 'menu') {
+            ui.menuTitle.style.transform = `scale(${1 + beat * 0.025})`;
+          }
+        } else {
+          eqBars.forEach(bar => { bar.style.height = '3px'; });
+          ui.menuTitle.style.transform = 'scale(1)';
+        }
+
+        // Update latar
+        bubbles.forEach(b => {
+          b.y -= b.spd * dt;
+          b.x += Math.sin(state.time * 1.4 + b.ph) * 8 * dt;
+          if (b.y < -14) { b.y = height + 14; b.x = Math.random() * width; }
+        });
+        plankton.forEach(p => {
+          p.x += Math.sin(state.time + p.ph) * p.spd * dt;
+          p.y += Math.cos(state.time * 0.7 + p.ph) * p.spd * 0.5 * dt;
+        });
+
+        // Update renang lembut 4 ikan jawaban (tetap stabil dalam jalur anti-tumpang tindih)
+        fishOptions.forEach(f => {
+          const swingX = width < 720 ? 12 : 24;
+          f.x = f.baseX + Math.sin(state.time * 1.05 + f.phase) * swingX;
+          f.y = f.baseY + Math.cos(state.time * 1.7 + f.phase) * 7;
+        });
+
+        // Konfeti gelembung emas saat skor 100%
+        if (state.celebration && Math.random() < 0.22) {
+          particles.push({ x: Math.random() * width, y: height + 8, vx: (Math.random() - 0.5) * 45, vy: -100 - Math.random() * 110, r: 3.5 + Math.random() * 4.5, color: Math.random() < 0.65 ? '#fde047' : '#7dd3fc', life: 1, decay: 0.45 });
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.decay * dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i]; rp.r += 110 * dt; rp.life -= dt * 1.6;
+          if (rp.life <= 0) ripples.splice(i, 1);
+        }
+
+        // Render
+        drawBackground(state.time, beat);
+        plankton.forEach(p => {
+          ctx.fillStyle = `rgba(255, 245, 184, ${0.22 + 0.18 * Math.sin(state.time * 2 + p.ph) + beat * 0.12})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        });
+        bubbles.forEach(b => {
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (1 + beat * 0.09), 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(224, 247, 255, ${b.a})`; ctx.lineWidth = 1.4; ctx.stroke();
+        });
+        drawSeafloor(state.time);
+
+        if (state.phase === 'playing' || state.phase === 'feedback') {
+          fishOptions.forEach(f => drawFishOption(f, state.time));
+        }
+
+        ripples.forEach(rp => {
+          ctx.strokeStyle = `rgba(224, 247, 255, ${Math.max(0, rp.life * 0.6)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
+        });
+
+        particles.forEach(p => {
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+        });
+
+        if (!ui.encyclopediaScreen.classList.contains('hidden')) {
+          miniCanvases.forEach(m => {
+            m.ctx.clearRect(0, 0, 148, 104);
+            drawFishBody(m.ctx, m.species, 74, 52 + Math.sin(state.time * 2.4 + m.phase) * 4, 1, 1.0, state.time, m.phase);
+          });
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', async () => {
+        resizeCanvas();
+        await ClipDB.init();
+        await MusicEngine.loadCustomMusic();
+        Narrator.init();
+        buildEncyclopedia();
+        refreshMusicUI();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
